@@ -1,0 +1,97 @@
+# Локальная разработка: docker compose up --build
+#
+# Настройки бэкенда задаются ТОЛЬКО в корневом .env (шаблон — .env.example):
+#   cp .env.example .env
+# Дефолты бэкенда живут в одном месте — backend/app/config.py, здесь они
+# не дублируются. Дефолты ${VAR:-default} ниже — только для инфраструктуры
+# (БД, порты), которой нет в config.py.
+
+# --- Общие лимиты ресурсов для всех трёх контейнеров -----------------------
+# Подберите под свой ноутбук:
+#   * cpus   — сколько ядер CPU максимум для КАЖДОГО контейнера
+#              ("1.0" = одно ядро, "2.0" = два ядра). Суммарно x3.
+#   * memory — максимум RAM на КАЖДЫЙ контейнер ("2g" = 2 ГБ). Суммарно x3.
+# Для трансляции 55-минутного видео через Vosk/ffmpeg комфортно 2 ядра+2 ГБ
+# на backend; для минимальной конфигурации можно уменьшить до cpus "1.0".
+#
+# GPU запрещён: контейнеры запускаются на классическом runtime runc (не nvidia),
+# даже если в настройках Docker включён default-runtime=nvidia, а список
+# резервируемых устройств пуст — ни дискретная, ни встроенная видеокарта
+# (nvidia / /dev/dri) контейнерам не выдаются. Всё работает на CPU.
+# x-deploy-limits: &deploy-limits
+#   deploy:
+#     resources:
+#       limits:
+#         cpus: "2.0"
+#         memory: "2g"
+#       reservations:
+#         devices: []   # не резервируем никакие устройства, в том числе GPU
+#   runtime: runc
+
+services:
+  # 1. База данных PostgreSQL
+  db:
+    # <<: *deploy-limits
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-myuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-12345}
+      POSTGRES_DB: ${POSTGRES_DB:-mydatabase}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432" # Проброс порта (опционально, для подключения с хоста)
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck: # Ждем, пока БД будет готова принимать подключения
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-myuser} -d ${POSTGRES_DB:-mydatabase}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 2. Бэкенд на FastAPI
+  backend:
+    # <<: *deploy-limits
+    build: ./backend
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - ./backend:/app # Монтируем папку с кодом для hot-reload
+      - /app/.venv # Защищаем контейнерное виртуальное окружение от локального (root)
+    # Все настройки приложения (Settings в app/config.py) берутся из корневого
+    # .env целиком; если файла нет — действуют дефолты из config.py.
+    env_file:
+      - path: .env
+        required: false
+    # Только то, что зависит от docker-сети: хост БД — имя сервиса 'db'.
+    # Перекрывает DATABASE_URL из .env (если он задан для локального запуска).
+    environment:
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER:-myuser}:${POSTGRES_PASSWORD:-12345}@db:5432/${POSTGRES_DB:-mydatabase}"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir /app/app
+    depends_on:
+      db:
+        condition: service_healthy # Запускаемся только после готовности БД
+
+  # 3. Фронтенд на Next.js в режиме разработки (next dev, hot-reload).
+  # Production-образ — стадия runner в frontend/Dockerfile (сборка без target).
+  frontend:
+    # <<: *deploy-limits
+    build:
+      context: ./frontend
+      target: dev
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    # NEXT_PUBLIC_API_URL и NEXT_PUBLIC_API_KEY передаются из корневого .env,
+    # если заданы (иначе действуют дефолты в src/Api/client.ts).
+    environment:
+      - NEXT_PUBLIC_API_URL
+      - NEXT_PUBLIC_API_KEY
+      # URL для SSR (серверная часть, внутри Docker-сети)
+      - API_INTERNAL_URL=http://backend:8000
+    volumes:
+      - ./frontend:/app # Монтируем папку с кодом для hot-reload
+      - /app/node_modules # Защищаем контейнерные node_modules от локальных
+      - /app/.next # Кэш next dev держим внутри контейнера
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data: # Именованный том для сохранения данных БД

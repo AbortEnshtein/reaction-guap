@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cookie Tester</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; }
+    fieldset { margin-bottom: 16px; border: 1px solid #ccc; border-radius: 6px; }
+    input { padding: 6px; margin: 4px 0; width: 100%; box-sizing: border-box; }
+    button { padding: 6px 12px; margin: 4px 4px 4px 0; cursor: pointer; }
+    pre { background: #f4f4f4; padding: 8px; border-radius: 4px; white-space: pre-wrap; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <h1>Cookie Tester</h1>
+
+  <fieldset>
+    <legend>Авторизация</legend>
+    <form id="auth-form" onsubmit="return false">
+      <label>Имя <input name="name" required></label>
+      <label>Пароль <input name="password" type="password" required></label>
+      <button onclick="auth('/register')">Регистрация</button>
+      <button onclick="auth('/login')">Войти</button>
+    </form>
+    <button onclick="call('GET', '/me')">Кто я? (GET /me)</button>
+    <button onclick="call('POST', '/logout')">Выйти</button>
+    <pre id="auth-response"></pre>
+  </fieldset>
+
+  <fieldset>
+    <legend>Установить cookie</legend>
+    <label>Имя <input id="name" value="s_id"></label>
+    <label>Значение <input id="value" value="abc123"></label>
+    <button onclick="setCookie()">Установить</button>
+    <button onclick="deleteCookie()">Удалить</button>
+  </fieldset>
+
+  <fieldset>
+    <legend>Cookie от сервера</legend>
+    <label>URL <input id="set-url" value="http://127.0.0.1:8001/set-cookie"></label>
+    <button onclick="serverSetCookie()">GET /set-cookie</button>
+    <pre id="set-response"></pre>
+  </fieldset>
+
+  <fieldset>
+    <legend>Текущие cookie (document.cookie)</legend>
+    <pre id="cookies"></pre>
+  </fieldset>
+
+  <fieldset>
+    <legend>Запрос к API</legend>
+    <!-- Хост должен совпадать с хостом страницы: 127.0.0.1 и localhost — разные хосты для cookie -->
+    <label>URL <input id="url" value="http://127.0.0.1:8001/cookie"></label>
+    <button onclick="send()">GET с cookie</button>
+    <pre id="response"></pre>
+  </fieldset>
+
+  <script>
+    function showCookies() {
+      document.getElementById("cookies").textContent = document.cookie || "(пусто)";
+    }
+
+    function setCookie() {
+      const name = document.getElementById("name").value;
+      const value = document.getElementById("value").value;
+      document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; path=/; SameSite=Lax`;
+      showCookies();
+    }
+
+    function deleteCookie() {
+      const name = document.getElementById("name").value;
+      document.cookie = `${encodeURIComponent(name)}=; path=/; max-age=0`;
+      showCookies();
+    }
+
+    async function send() {
+      const out = document.getElementById("response");
+      try {
+        const res = await fetch(document.getElementById("url").value, {
+          credentials: "include", // без этого браузер не отправит cookie на другой порт
+        });
+        const text = await res.text();
+        out.textContent = `${res.status}\n${text}`;
+      } catch (e) {
+        out.textContent = `Ошибка: ${e}\n(скорее всего, не настроен CORS — см. консоль браузера)`;
+      }
+    }
+
+    const API = "http://127.0.0.1:8001";
+
+    async function call(method, path, body) {
+      const out = document.getElementById("auth-response");
+      try {
+        const res = await fetch(API + path, { method, body, credentials: "include" });
+        out.textContent = `${method} ${path} → ${res.status}\n${await res.text()}`;
+      } catch (e) {
+        out.textContent = `Ошибка: ${e}\n(скорее всего, не настроен CORS — см. консоль браузера)`;
+      }
+      showCookies();
+    }
+
+    function auth(path) {
+      const form = document.getElementById("auth-form");
+      if (!form.reportValidity()) return;
+      call("POST", path, new FormData(form)); // multipart/form-data → Form() в FastAPI
+    }
+
+    async function serverSetCookie() {
+      const out = document.getElementById("set-response");
+      try {
+        const res = await fetch(document.getElementById("set-url").value, {
+          credentials: "include", // без этого браузер проигнорирует Set-Cookie из ответа
+        });
+        out.textContent = `${res.status}\n${await res.text()}`;
+      } catch (e) {
+        out.textContent = `Ошибка: ${e}\n(скорее всего, не настроен CORS — см. консоль браузера)`;
+      }
+      showCookies();
+    }
+
+    showCookies();
+  </script>
+</body>
+</html>
