@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Test</title>
+  </head>
+  <body>
+    <h1>Test</h1>
+    <input id="info" />
+    <button onClick="f()">отправить задачу</button>
+    <p><p id="stat"></p><progress id="pr" /></p>
+    <script>
+      let task_id = null
+      const f = () => {
+        fetch(`http://127.0.0.1:8001/send?seconds=${parseInt(document.getElementById("info").value)}`, {
+        method: 'POST'
+        })
+        .then(res => res.json())
+        .then(data => task_id=data.task_id, intervalId());
+      }
+
+      const intervalId = () => {const inter = setInterval(() => {
+        if (task_id != null) {
+            fetch(`http://localhost:8001/tasks/${task_id}`)
+            .then(response => response.json())
+            .then(data => {
+                const bar = document.getElementById("pr")
+                console.log(data)
+                if (data["status"] == "SUCCESS"){
+                  if (data["result"]["partial"]==true){
+                    document.getElementById("stat").innerHTML = `❌ FAILURE`, bar.value=data['result']['current'],bar.max=data['result']['total'], clearInterval(inter)}
+                  else {
+                    document.getElementById("stat").innerHTML = `✅ ${data['status']}`, bar.value=data['result']['current'],bar.max=data['result']['total'], clearInterval(inter)
+                  }
+                }
+                if (data["status"] == "PROGRESS"){document.getElementById("stat").innerHTML = `⌛ ${data['status']}`, bar.value=data['progress']['current'],bar.max=data['progress']['total']}
+            })
+        }
+      },500)}
+    </script>
+  </body>
+</html>

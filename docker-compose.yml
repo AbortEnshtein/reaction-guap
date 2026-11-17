@@ -1,4 +1,68 @@
 services:
+  redis:
+    image: redis:7
+    container_name: fastapi-trainer-redis
+
+  worker-emails:
+    build: ./app
+    env_file: .env
+    command: celery -A fastapi_trainer.celery_app worker -Q emails -c 2 -E --loglevel=info
+    environment:
+      DATABASE_URL: postgresql+psycopg://${db_user}:${db_password}@db:5432/${db_name}
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./app:/app
+    stop_grace_period: 60s
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+  worker-reports:
+    build: ./app
+    env_file: .env
+    command: celery -A fastapi_trainer.celery_app worker -Q reports,celery -c 8 -E --loglevel=info
+    environment:
+      DATABASE_URL: postgresql+psycopg://${db_user}:${db_password}@db:5432/${db_name}
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./app:/app
+    stop_grace_period: 60s
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+  beat:
+    build: ./app
+    env_file: .env
+    command: celery -A fastapi_trainer.celery_app beat --loglevel=info -s /tmp/celerybeat-schedule
+    environment:
+      DATABASE_URL: postgresql+psycopg://${db_user}:${db_password}@db:5432/${db_name}
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./app:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+  flower:
+    build: ./app
+    env_file: .env
+    ports:
+      - "5555:5555"
+    command: celery -A fastapi_trainer.celery_app flower --port=5555
+    environment:
+      DATABASE_URL: postgresql+psycopg://${db_user}:${db_password}@db:5432/${db_name}
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ./app:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
   app:
     env_file: .env
     build: ./app
@@ -8,6 +72,7 @@ services:
       - "8001:8000"
     environment:
       DATABASE_URL: postgresql+psycopg://${db_user}:${db_password}@db:5432/${db_name}
+      REDIS_URL: redis://redis:6379/0
     volumes:
       # Папка проекта примонтирована в контейнер — правки подхватываются на лету.
       # venv лежит в /opt/venv внутри образа, поэтому локальный .venv не мешает.
@@ -15,6 +80,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_started
 
   db:
     image: postgres:17
@@ -29,7 +96,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
       interval: 5s
       timeout: 5s
       retries: 10
