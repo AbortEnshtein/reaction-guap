@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://127.0.0.1:8001";
 
 const nextConfig: NextConfig = {
+  // Для Docker: сборка в .next/standalone с минимальным server.js
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

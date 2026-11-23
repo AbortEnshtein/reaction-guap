@@ -88,7 +88,7 @@ export function VideoStatusCard() {
       )}
       {error && <p className="text-sm text-amber-600">Связь с сервером прерывается: {error}</p>}
 
-      <Link href="/" className="text-sm text-blue-600 hover:underline">
+      <Link href="/upload" className="text-sm text-blue-600 hover:underline">
         ← Загрузить ещё
       </Link>
     </div>

@@ -16,6 +16,7 @@ celery_app.conf.beat_schedule = {
         "options": {"expires": 3600},
     },
 }
+
 celery_app.conf.timezone = "UTC"
 celery_app.conf.task_track_started = True
 celery_app.conf.task_acks_late = True

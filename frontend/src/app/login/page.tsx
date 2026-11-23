@@ -21,7 +21,7 @@ export default function LoginPage() {
     try {
       const user = await (mode === "login" ? api.login : api.register)(name.trim(), password);
       setUser(user);
-      router.push("/");
+      router.push("/upload");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ошибка");
     } finally {

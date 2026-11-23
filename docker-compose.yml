@@ -83,6 +83,18 @@ services:
       redis:
         condition: service_started
 
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Next проксирует /api/* сюда; адрес зашивается при сборке образа
+        BACKEND_URL: http://app:8000
+    container_name: fastapi-trainer-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - app
+
   db:
     image: postgres:17
     container_name: fastapi-trainer-db
