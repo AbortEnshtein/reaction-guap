@@ -1,0 +1,3 @@
+module.exports=[56727,a=>{"use strict";var b=a.i(87924);a.s(["f",0,function({label:a,value:c,hint:d}){let e=null==c?null:Math.min(100,Math.round(100*c));return(0,b.jsxs)("div",{className:"flex flex-col gap-1",children:[(0,b.jsxs)("div",{className:"flex justify-between text-sm",children:[(0,b.jsx)("span",{children:a}),(0,b.jsx)("span",{className:"tabular-nums text-zinc-500",children:d??(null==e?"":`${e}%`)})]}),(0,b.jsx)("div",{className:"h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800",children:(0,b.jsx)("div",{className:`h-full bg-blue-600 transition-[width] ${null==e?"w-1/3 animate-pulse":""}`,style:null==e?void 0:{width:`${e}%`}})})]})}])}];
+
+//# sourceMappingURL=src_components_ProgressBar_tsx_1x6whkbpv7ubu._.js.map
