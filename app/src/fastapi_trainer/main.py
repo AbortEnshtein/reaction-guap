@@ -1,40 +1,32 @@
 import secrets
-import uuid
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from celery import chain, chord
-from fastapi import Cookie, FastAPI, Form, HTTPException, Request, Response
+from fastapi import Cookie, FastAPI, Form, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 
 from fastapi_trainer.celery_app import celery_app
-from fastapi_trainer.db import Base, SessionDep, engine
+from fastapi_trainer.db import SessionDep, engine
+from fastapi_trainer.deps import CurrentUser, ModeratorUser
 from fastapi_trainer.models.user import User, UserCoockie
 from fastapi_trainer.schemas.progress import TaskProgress, TaskStatusOut
 from fastapi_trainer.schemas.user import UserOut
 from fastapi_trainer.security import (
     check_hash_password,
-    check_hash_token,
     hash_password,
     hash_token,
 )
 from fastapi_trainer.tasks import (
-    format_report,
-    notify,
     send_welcome_email,
-    slow_report,
-    total_report,
-    user_stats,
 )
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(engine)    # при старте: создать недостающие таблицы
-    yield                               # приложение работает
+    yield
     engine.dispose()   
 
 # main.py
@@ -63,16 +55,12 @@ def start_login_session(session: SessionDep,
     response.set_cookie(key="session", value=token, max_age=3600, httponly=True, samesite="lax")
 
 @app.get("/me")
-def me(session: SessionDep,
-       token: Annotated[str | None, Cookie(alias="session")]=None) -> UserOut:
-    if token is None:
-        raise HTTPException(401, "Неавторизован")
-    login=session.get(UserCoockie, hash_token(token))
-    if login is None or login.expires < datetime.now(UTC):
-        raise HTTPException(401, "Неавторизован")
-    return session.get(User, login.user_id)
+def me(user: CurrentUser) -> UserOut:
+    return user
 
-
+@app.get("/moderation/ping")
+def moderation_ping(user: ModeratorUser):
+    return {"ok": True, "moderator": user.name}
     
 
 @app.post("/register")
@@ -94,8 +82,8 @@ def reg(session: SessionDep,
         print(r.id)
     except ValueError:
         print("Ошибка отправки письма")
-    
     return us
+
 
 @app.post("/login")
 def log(session: SessionDep,
@@ -133,23 +121,3 @@ def get_task(task_id: str) -> TaskStatusOut:
     out.error = f"{type(info).__name__}: {info}" if status=="FAILURE" else None
     return out
 
-@app.post("/send2")
-def task_send(user_id: uuid.UUID):
-    r=user_stats.delay(user_id)
-    return {"task_id": r.id}
-
-@app.post("/send")
-def task_send(seconds: int):
-    r=slow_report.delay(seconds)
-    return {"task_id": r.id}
-
-@app.post("/reports/{user_id}")
-def reports_user(user_id: uuid.UUID):
-    r=chain(user_stats.s(user_id), format_report.s(), notify.si("отчет готов")).delay()
-    return {"task_id": r.id}
-
-@app.post("/reports")
-def reports_all(session: SessionDep):
-    ids=session.scalars(select(User.id)).all()
-    r=chord(user_stats.s(id) for id in ids)(total_report.s())
-    return {"task_id": r.id}
