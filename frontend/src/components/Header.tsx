@@ -28,6 +28,7 @@ function titleFor(path: string): string {
   if (path.startsWith("/watch/")) return "Просмотр";
   if (path === "/mentorship/requests") return "Заявки";
   if (path === "/mentorship/new") return "Заявка";
+  if (path === "/mentorship/mine") return "Мои заявки";
   if (path.startsWith("/mentorship")) return "Менторство";
   if (path.startsWith("/soon/")) return SOON_SECTIONS[path.slice("/soon/".length)]?.title ?? "Скоро";
   return "Реакция";

@@ -1,52 +1,83 @@
 "use client";
 
-import { useState } from "react";
-import { DEMO_DAYS, DEMO_MONTH, DEMO_TODAY, GRADES, PLACES, SECTIONS, SLOTS } from "@/lib/mentorshipMock";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { ApiError, api } from "@/lib/api";
+import { useCatalog } from "@/lib/catalog";
+import { PLACES, SLOTS, dayLabel, isoDay, today } from "@/lib/mentorship";
 import { Card } from "../ui/Card";
-import { DemoBadge } from "../ui/DemoBadge";
 import { Icon, type IconName } from "../ui/Icon";
+import { Notice } from "../ui/Loading";
 import { Planet } from "../ui/Planet";
 import { Steps } from "../ui/Steps";
-import { Calendar, CalendarLegend } from "./Calendar";
+import { Calendar } from "./Calendar";
 
-// Новая заявка на менторство. ЗАГЛУШКА: форма живая, но «Отправить» ничего не сохраняет.
+const MONTHS_AHEAD = 2; // заявку можно оставить на текущий и два следующих месяца
+
+// Новая заявка на менторство: тема из каталога химии, день, время и место → POST /mentors/requests
 export function NewRequestForm() {
-  const sectionNames = Object.keys(SECTIONS);
-  const [section, setSection] = useState(sectionNames[1]);
-  const [topic, setTopic] = useState(SECTIONS[sectionNames[1]][0]);
-  const [grade, setGrade] = useState("9");
+  const { data: catalog } = useCatalog();
+  const now = today();
+
+  const [section, setSection] = useState("general");
+  const [topic, setTopic] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
-  const [day, setDay] = useState<number | null>(null);
+  const [shift, setShift] = useState(0); // на сколько месяцев вперёд листаем календарь
+  const [date, setDate] = useState<string | null>(null);
   const [slot, setSlot] = useState<string | null>(null);
   const [place, setPlace] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
 
-  const s1 = question.trim().length > 0;
-  const s2 = day != null;
+  const topics = useMemo(
+    () => catalog?.topics.filter((t) => t.course.includes(section)) ?? [],
+    [catalog, section],
+  );
+  const topicId = topic ?? topics[0]?.id ?? null;
+  const topicInfo = catalog?.topics.find((t) => t.id === topicId);
+
+  const view = new Date(now.getFullYear(), now.getMonth() + shift, 1);
+  const selectedDay = date && date.startsWith(isoDay(view).slice(0, 8)) ? Number(date.slice(8)) : null;
+
+  const s1 = question.trim().length > 0 && topicId != null;
+  const s2 = date != null;
   const s3 = slot != null && place != null;
   const ready = s1 && s2 && s3;
 
   function reset() {
     setQuestion("");
-    setDay(null);
+    setDate(null);
     setSlot(null);
     setPlace(null);
     setSent(false);
+    setError(null);
+  }
+
+  async function submit() {
+    if (!ready || !topicId || !date || !slot || !place) return;
+    setSending(true);
+    setError(null);
+    try {
+      await api.createMentorRequest({ topic: topicId, description: question.trim(), date, slot, place });
+      setSent(true);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Не удалось отправить заявку");
+    } finally {
+      setSending(false);
+    }
   }
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Steps
-          steps={[
-            { label: "Тема и вопрос", state: s1 ? "done" : "current" },
-            { label: "День", state: s2 ? "done" : s1 ? "current" : "todo" },
-            { label: "Время и место", state: s3 ? "done" : s1 && s2 ? "current" : "todo" },
-            { label: "Отправка", state: sent ? "done" : ready ? "current" : "todo" },
-          ]}
-        />
-        <DemoBadge />
-      </div>
+      <Steps
+        steps={[
+          { label: "Тема и вопрос", state: s1 ? "done" : "current" },
+          { label: "День", state: s2 ? "done" : s1 ? "current" : "todo" },
+          { label: "Время и место", state: s3 ? "done" : s1 && s2 ? "current" : "todo" },
+          { label: "Отправка", state: sent ? "done" : ready ? "current" : "todo" },
+        ]}
+      />
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-5">
@@ -55,38 +86,41 @@ export function NewRequestForm() {
               <Select
                 label="Раздел"
                 value={section}
-                options={sectionNames}
+                options={(catalog?.course ?? []).map((s) => ({ value: s.id, label: s.title }))}
                 onChange={(v) => {
                   setSection(v);
-                  setTopic(SECTIONS[v][0]);
+                  setTopic(null);
                 }}
               />
-              <Select label="Тема" value={topic} options={SECTIONS[section]} onChange={setTopic} />
-              <Select label="Класс" value={grade} options={GRADES} onChange={setGrade} />
+              <Select
+                label="Тема"
+                value={topicId ?? ""}
+                options={topics.map((t) => ({ value: t.id, label: `${t.title} · ${t.grade} кл.` }))}
+                onChange={setTopic}
+              />
             </div>
             <textarea
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               rows={3}
-              maxLength={1000}
+              maxLength={2000}
               placeholder="Не понимаю, как составлять сокращённые ионные уравнения, когда выпадает осадок…"
               className="field resize-y"
             />
           </Card>
 
           <Card title="2 · День" icon="calendar">
-            <div className="flex flex-col gap-4 md:flex-row md:items-start">
-              <div className="w-full max-w-md">
-                <Calendar
-                  year={DEMO_MONTH.year}
-                  month={DEMO_MONTH.month}
-                  today={DEMO_TODAY}
-                  states={DEMO_DAYS}
-                  selected={day}
-                  onSelect={setDay}
-                />
-              </div>
-              <CalendarLegend />
+            <div className="w-full max-w-md">
+              <Calendar
+                year={view.getFullYear()}
+                month={view.getMonth()}
+                today={shift === 0 ? now.getDate() : undefined}
+                states={{}}
+                selected={selectedDay}
+                onSelect={(d) => setDate(isoDay(new Date(view.getFullYear(), view.getMonth(), d)))}
+                onPrev={shift > 0 ? () => setShift(shift - 1) : undefined}
+                onNext={shift < MONTHS_AHEAD ? () => setShift(shift + 1) : undefined}
+              />
             </div>
           </Card>
 
@@ -95,6 +129,7 @@ export function NewRequestForm() {
               {SLOTS.map((s) => (
                 <button
                   key={s}
+                  type="button"
                   onClick={() => setSlot(s)}
                   aria-pressed={slot === s}
                   className={`flex items-center gap-2 rounded-2xl border px-4 py-2.5 font-display font-bold transition ${
@@ -110,7 +145,7 @@ export function NewRequestForm() {
             </div>
             <div className="flex flex-wrap gap-2">
               {PLACES.map((p) => (
-                <button key={p} className="chip" aria-pressed={place === p} onClick={() => setPlace(p)}>
+                <button key={p} type="button" className="chip" aria-pressed={place === p} onClick={() => setPlace(p)}>
                   {p}
                 </button>
               ))}
@@ -123,24 +158,25 @@ export function NewRequestForm() {
             <h2 className="flex items-center gap-2 font-display text-lg font-bold">
               <Icon name="hand" className="size-5 text-lime" /> Твоя заявка
             </h2>
-            <SummaryRow icon="atom" label="Тема" value={`#${topic} · ${grade} класс`} />
-            <SummaryRow icon="calendar" label="День" value={day ? `${day} сентября` : "—"} />
+            <SummaryRow icon="atom" label="Тема" value={topicInfo ? `${topicInfo.title} · ${topicInfo.grade} кл.` : "—"} />
+            <SummaryRow icon="calendar" label="День" value={date ? dayLabel(date) : "—"} />
             <SummaryRow icon="clock" label="Время" value={slot ?? "—"} />
             <SummaryRow icon="pin" label="Место" value={place ?? "—"} />
-            <p className="text-xs text-mute">
-              Заявку увидят менторы по этой теме. Когда кто-то откликнется, придёт уведомление в профиль.
-            </p>
+            {error && <Notice tone="error">{error}</Notice>}
             {sent ? (
-              <p className="rounded-2xl border border-lime/50 bg-lime/10 p-3 text-sm text-lime">
-                Это демо: заявка никуда не ушла. Сохранять заявки начнём, когда у менторства появится бэкенд.
-              </p>
+              <div className="flex flex-col gap-2 rounded-2xl border border-lime/50 bg-lime/10 p-3 text-sm text-lime">
+                Заявка отправлена! Её увидят менторы. Когда кто-то откликнется, подтверди встречу в «Моих заявках».
+                <Link href="/mentorship/mine" className="btn btn-lime self-start">
+                  Мои заявки →
+                </Link>
+              </div>
             ) : (
-              <button disabled={!ready} onClick={() => setSent(true)} className="btn btn-neon self-start">
-                ✦ Отправить заявку
+              <button type="button" disabled={!ready || sending} onClick={submit} className="btn btn-neon self-start">
+                {sending ? "Отправляем…" : "✦ Отправить заявку"}
               </button>
             )}
-            <button onClick={reset} className="btn btn-ghost self-start">
-              {sent ? "Новая заявка" : "Отмена"}
+            <button type="button" onClick={reset} className="btn btn-ghost self-start">
+              {sent ? "Новая заявка" : "Очистить"}
             </button>
           </section>
 
@@ -151,8 +187,8 @@ export function NewRequestForm() {
             <ol className="flex flex-col gap-2 text-sm text-ink-2">
               {[
                 "Опиши, что уже пробовал и где застрял",
-                "Выбери тему из списка — заявку увидят профильные менторы",
-                "Отметь пару удобных дней: так шанс встречи выше",
+                "Выбери тему из каталога — менторы ищут заявки по темам",
+                "Выбирай день хотя бы на пару дней вперёд",
               ].map((t, i) => (
                 <li key={t} className="flex gap-3">
                   <span className="font-display font-bold text-neon">{i + 1}</span>
@@ -176,19 +212,21 @@ function Select({
 }: {
   label: string;
   value: string;
-  options: string[];
+  options: { value: string; label: string }[];
   onChange: (v: string) => void;
 }) {
   return (
-    <label className="flex items-center gap-2 rounded-xl border border-lime/60 bg-black/40 py-1.5 pr-2 pl-3 text-sm">
+    <label className="flex max-w-full items-center gap-2 rounded-xl border border-lime/60 bg-black/40 py-1.5 pr-2 pl-3 text-sm">
       <span className="text-ink-2">{label}:</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="cursor-pointer bg-transparent font-display font-bold outline-none [&>option]:bg-space-800"
+        className="min-w-0 cursor-pointer truncate bg-transparent font-display font-bold outline-none [&>option]:bg-space-800"
       >
         {options.map((o) => (
-          <option key={o}>{o}</option>
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
         ))}
       </select>
     </label>
@@ -198,9 +236,9 @@ function Select({
 function SummaryRow({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   return (
     <div className="flex items-center gap-3 rounded-xl bg-black/40 px-3 py-2.5 text-sm">
-      <Icon name={icon} className="size-4 text-neon" />
+      <Icon name={icon} className="size-4 shrink-0 text-neon" />
       <span className="text-ink-2">{label}</span>
-      <span className="ml-auto font-display font-bold">{value}</span>
+      <span className="ml-auto text-right font-display font-bold">{value}</span>
     </div>
   );
 }

@@ -11,6 +11,7 @@ export const MENTOR_NAV: NavItem[] = [
   { href: "/mentorship", label: "Выбор действия", icon: "play" },
   { href: "/mentorship/requests", label: "Заявки", icon: "crown" },
   { href: "/mentorship/new", label: "Новая заявка", icon: "folder" },
+  { href: "/mentorship/mine", label: "Мои заявки", icon: "calendar" },
 ];
 
 export const MOD_NAV: NavItem[] = [

@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { DEMO_TODAY, PLACES, REQUESTS, type MentorRequest } from "@/lib/mentorshipMock";
+import { useEffect, useState } from "react";
+import { ApiError, type MentorRequestOut, api } from "@/lib/api";
+import { topicsById, useCatalog } from "@/lib/catalog";
+import { PLACES, dayLabel, parseDay, shortName, today } from "@/lib/mentorship";
+import { useAuth } from "../AuthProvider";
 import { Avatar } from "../Header";
-import { DemoBadge } from "../ui/DemoBadge";
 import { Icon } from "../ui/Icon";
+import { Loading, Notice } from "../ui/Loading";
 
-// Заявки на менторство. ЗАГЛУШКА: фильтры настоящие, но работают по выдуманному списку,
-// а «Откликнуться» ничего не отправляет — эндпоинтов ещё нет.
+// Открытые заявки (pending) для менторов: поиск, фильтры по дате и месту, «Откликнуться».
 
 const DATES = [
   { id: "all", label: "Все даты" },
@@ -17,45 +19,69 @@ const DATES = [
 ] as const;
 type DateFilter = (typeof DATES)[number]["id"];
 
-// «Сегодня» в демо — DEMO_TODAY сентября, чтобы фильтры что-то находили
-function matchDate(r: MentorRequest, f: DateFilter): boolean {
+const DAY_MS = 86_400_000;
+
+function matchDate(iso: string, f: DateFilter): boolean {
   if (f === "all") return true;
-  if (f === "today") return r.day === DEMO_TODAY;
-  if (f === "tomorrow") return r.day === DEMO_TODAY + 1;
-  return r.day >= DEMO_TODAY && r.day < DEMO_TODAY + 7;
+  const diff = Math.round((parseDay(iso).getTime() - today().getTime()) / DAY_MS);
+  if (f === "today") return diff === 0;
+  if (f === "tomorrow") return diff === 1;
+  return diff >= 0 && diff < 7;
 }
 
 export function RequestsBoard() {
+  const { user } = useAuth();
+  const { data: catalog } = useCatalog();
+  const [items, setItems] = useState<MentorRequestOut[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [date, setDate] = useState<DateFilter>("all");
   const [place, setPlace] = useState<string | null>(null);
-  const [replied, setReplied] = useState<number | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [taken, setTaken] = useState<Record<string, string>>({}); // id → результат отклика
 
+  useEffect(() => {
+    api.mentorRequests("pending").then(setItems, (e) => setError(e instanceof Error ? e.message : String(e)));
+  }, []);
+
+  async function accept(id: string) {
+    setBusy(id);
+    try {
+      await api.acceptMentorRequest(id);
+      setTaken((t) => ({ ...t, [id]: "Вы откликнулись! Автор подтвердит встречу — смотрите «Мои заявки»." }));
+    } catch (e) {
+      const msg = e instanceof ApiError && e.status === 409 ? "Заявку уже взял другой ментор." : String(e);
+      setTaken((t) => ({ ...t, [id]: msg }));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (error) return <Notice tone="error">{error}</Notice>;
+  if (!items) return <Loading text="Загружаем заявки…" />;
+
+  const topics = catalog ? topicsById(catalog) : null;
+  const titleOf = (id: string) => topics?.get(id)?.title ?? id;
   const q = query.trim().toLowerCase();
-  const found = REQUESTS.filter(
+  const found = items.filter(
     (r) =>
-      matchDate(r, date) &&
+      matchDate(r.date, date) &&
       (!place || r.place === place) &&
-      (!q || `${r.tag} ${r.title} ${r.text}`.toLowerCase().includes(q)),
-  ).sort((a, b) => a.day - b.day);
+      (!q || `${titleOf(r.topic)} ${r.description}`.toLowerCase().includes(q)),
+  );
 
   return (
     <div className="flex flex-col gap-5">
       <section className="panel flex flex-col gap-4 p-5">
-        <div className="flex flex-wrap gap-3">
-          <label className="relative min-w-60 flex-1">
-            <Icon name="search" className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-mute" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Поиск по темам и вопросам: например, «ионные уравнения»"
-              className="field rounded-full pl-12"
-            />
-          </label>
-          <button disabled className="btn btn-ghost border-lime/70" title="Скоро">
-            <Icon name="list" className="size-4 text-lime" /> Темы по разделам
-          </button>
-        </div>
+        <label className="relative">
+          <Icon name="search" className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-mute" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Поиск по темам и вопросам: например, «ионные уравнения»"
+            className="field rounded-full pl-12"
+          />
+        </label>
 
         <FilterRow icon="calendar" label="Дата">
           {DATES.map((d) => (
@@ -77,52 +103,55 @@ export function RequestsBoard() {
         <p className="flex items-center gap-2 text-xs text-ink-2">
           <Icon name="filter" className="size-4 text-neon" /> Сначала ближайшие ·{" "}
           <span className="text-mute">
-            найдено {found.length} из {REQUESTS.length}
+            найдено {found.length} из {items.length}
           </span>
         </p>
       </section>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="heading-pill text-xl">Открытые заявки</h2>
-        <DemoBadge />
-      </div>
+      <h2 className="heading-pill self-start text-xl">Открытые заявки</h2>
 
-      {found.length === 0 && <p className="text-ink-2">Ничего не нашлось — попробуйте другие фильтры.</p>}
+      {items.length === 0 ? (
+        <p className="text-ink-2">Открытых заявок пока нет. Загляните позже — или оставьте свою.</p>
+      ) : (
+        found.length === 0 && <p className="text-ink-2">Ничего не нашлось — попробуйте другие фильтры.</p>
+      )}
 
       <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-        {found.map((r) => (
-          <li key={r.id} className="panel flex flex-col gap-3 p-5">
-            <div className="flex items-center gap-2">
-              <span className="tag">{r.tag}</span>
-              <span className="tag tag-violet">{r.grade}</span>
-              <span className="ml-auto text-xs text-mute">откликов: {r.replies}</span>
-            </div>
-            <h3 className="font-display text-lg leading-snug font-bold">{r.title}</h3>
-            <p className="text-sm text-ink-2">{r.text}</p>
-            <p className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-2">
-              <span className="flex items-center gap-1.5">
-                <Icon name="calendar" className="size-4 text-lime" /> {r.date} · {r.slot}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Icon name="pin" className="size-4 text-lime" /> {r.place}
-              </span>
-            </p>
-            <div className="mt-auto flex items-center gap-3 border-t border-white/10 pt-3">
-              <Avatar size="size-8" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-display text-sm font-bold">{r.author}</p>
-                <p className="text-xs text-mute">Студент ГУАП</p>
+        {found.map((r) => {
+          const t = topics?.get(r.topic);
+          const own = r.user_id === user?.id;
+          return (
+            <li key={r.id} className="panel flex flex-col gap-3 p-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="tag">{t?.title ?? r.topic}</span>
+                {t && <span className="tag tag-violet">{t.grade} класс</span>}
               </div>
-              <button onClick={() => setReplied(r.id)} className="btn btn-ghost">
-                <Icon name="hand" className="size-4 text-neon" />
-                {replied === r.id ? "Скоро!" : "Откликнуться"}
-              </button>
-            </div>
-            {replied === r.id && (
-              <p className="text-xs text-lime">Отклики заработают, когда у менторства появится бэкенд.</p>
-            )}
-          </li>
-        ))}
+              <p className="text-sm whitespace-pre-line text-ink-2">{r.description}</p>
+              <p className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-2">
+                <span className="flex items-center gap-1.5">
+                  <Icon name="calendar" className="size-4 text-lime" /> {dayLabel(r.date)} · {r.slot}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Icon name="pin" className="size-4 text-lime" /> {r.place}
+                </span>
+              </p>
+              <div className="mt-auto flex items-center gap-3 border-t border-white/10 pt-3">
+                <Avatar size="size-8" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-display text-sm font-bold">{shortName(r.author)}</p>
+                  <p className="text-xs text-mute">{own ? "это ваша заявка" : "студент ГУАП"}</p>
+                </div>
+                {!own && !taken[r.id] && (
+                  <button onClick={() => accept(r.id)} disabled={busy === r.id} className="btn btn-ghost">
+                    <Icon name="hand" className="size-4 text-neon" />
+                    {busy === r.id ? "…" : "Откликнуться"}
+                  </button>
+                )}
+              </div>
+              {taken[r.id] && <p className="text-xs text-lime">{taken[r.id]}</p>}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

@@ -7,6 +7,15 @@
 // GET  /watch/{video_id}       -> 200 PublicVideo, 404 — нет видео или оно не одобрено
 // GET  /watch/{video_id}/file  -> видео, с поддержкой Range (перемотка); 404 так же
 //
+// ── Менторство (только почта вуза или admin, иначе 403) ─────────────────────────
+// POST   /mentors/requests                JSON MentorRequestIn -> 201 MentorRequestOut   (422 — тема/дата/время/место)
+// GET    /mentors/requests?status=pending -> MentorRequestOut[]  (по дате занятия)
+// GET    /mentors/requests/mine           -> мои заявки и те, где я ментор
+// POST   /mentors/requests/{id}/accept    -> 204; 409 — уже взяли / своя заявка
+// POST   /mentors/requests/{id}/confirm   -> 204 (только автор, после отклика)
+// POST   /mentors/requests/{id}/reject    JSON {reason} -> 204 (автор или откликнувшийся ментор)
+// DELETE /mentors/requests/{id}           -> 204 (автор или admin)
+//
 // ── Загрузка частями ─────────────────────────────────────────────────────────
 // POST /uploads                      JSON {filename, size, content_type}
 //   -> 201 UploadInfo                 413 — файл слишком большой
@@ -39,7 +48,7 @@
 // GET  /me                      -> UserOut, 401 если не вошёл
 
 export type UserRole = "user" | "moderator" | "admin";
-export type UserOut = { id: string; name: string; role: UserRole };
+export type UserOut = { id: string; name: string; role: UserRole; is_university: boolean };
 
 export type UploadInfo = {
   upload_id: string;
@@ -97,6 +106,19 @@ export type PublicVideo = {
   topics: string[];
 };
 export type TopicVideosOut = { total: number; items: PublicVideo[] };
+
+export type MentorStatus = "pending" | "accepted" | "confirmed" | "rejected";
+export type MentorRequestIn = { topic: string; description: string; date: string; slot: string; place: string };
+export type MentorRequestOut = MentorRequestIn & {
+  id: string;
+  user_id: string;
+  author: string;
+  status: MentorStatus;
+  who_accepted: string | null;
+  mentor: string | null;
+  reject_reason: string | null;
+  created_at: string;
+};
 
 export type WipeResult = { videos: number; uploads: number };
 
@@ -207,6 +229,16 @@ export const api = {
     ),
 
   watch: (videoId: string, signal?: AbortSignal) => request<PublicVideo>(`/watch/${videoId}`, { signal }),
+
+  mentorRequests: (status?: MentorStatus) =>
+    request<MentorRequestOut[]>(`/mentors/requests${status ? `?status=${status}` : ""}`),
+  myMentorRequests: () => request<MentorRequestOut[]>("/mentors/requests/mine"),
+  createMentorRequest: (body: MentorRequestIn) => request<MentorRequestOut>("/mentors/requests", json(body)),
+  acceptMentorRequest: (id: string) => request<void>(`/mentors/requests/${id}/accept`, { method: "POST" }),
+  confirmMentorRequest: (id: string) => request<void>(`/mentors/requests/${id}/confirm`, { method: "POST" }),
+  rejectMentorRequest: (id: string, reason: string) =>
+    request<void>(`/mentors/requests/${id}/reject`, json({ reason })),
+  deleteMentorRequest: (id: string) => request<void>(`/mentors/requests/${id}`, { method: "DELETE" }),
 
   getVideo: (videoId: string, signal?: AbortSignal) => request<VideoOut>(`/videos/${videoId}`, { signal }),
   cancelVideo: (videoId: string) => request<void>(`/videos/${videoId}/cancel`, { method: "POST" }),

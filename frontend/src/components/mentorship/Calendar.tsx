@@ -1,6 +1,7 @@
 "use client";
 
-import type { DayState } from "@/lib/mentorshipMock";
+/** Отметка дня: есть свободные места / мест нет. Пока не используется — все дни обычные. */
+export type DayState = "free" | "full";
 
 const WEEKDAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
@@ -26,25 +27,40 @@ export function Calendar({
   states,
   selected,
   onSelect,
+  onPrev,
+  onNext,
 }: {
   year: number;
   month: number;
-  today?: number;
+  today?: number; // число месяца; дни раньше него нельзя выбрать
   states: Record<number, DayState>;
   selected: number | null;
   onSelect: (day: number) => void;
+  onPrev?: () => void; // без обработчика стрелка выключена
+  onNext?: () => void;
 }) {
   const title = new Date(year, month, 1).toLocaleString("ru-RU", { month: "long", year: "numeric" });
 
   return (
     <div className="rounded-3xl border border-neon/50 bg-[#0f1d26]/90 p-4 shadow-[0_0_18px_rgb(92_203_239/0.2)]">
       <div className="mb-3 flex items-center justify-between">
-        {/* Листать месяцы — когда появятся настоящие данные; пока месяц один */}
-        <button disabled className="flex size-8 items-center justify-center rounded-full border border-neon/60 text-neon">
+        <button
+          type="button"
+          disabled={!onPrev}
+          onClick={onPrev}
+          aria-label="Предыдущий месяц"
+          className="flex size-8 items-center justify-center rounded-full border border-neon/60 text-neon transition enabled:hover:bg-neon/15 disabled:opacity-30"
+        >
           ‹
         </button>
         <p className="font-display font-bold capitalize">{title.replace(" г.", "")}</p>
-        <button disabled className="flex size-8 items-center justify-center rounded-full border border-neon/60 text-neon">
+        <button
+          type="button"
+          disabled={!onNext}
+          onClick={onNext}
+          aria-label="Следующий месяц"
+          className="flex size-8 items-center justify-center rounded-full border border-neon/60 text-neon transition enabled:hover:bg-neon/15 disabled:opacity-30"
+        >
           ›
         </button>
       </div>
@@ -68,6 +84,7 @@ export function Calendar({
           return (
             <button
               key={i}
+              type="button"
               disabled={past || state === "full"}
               onClick={() => onSelect(c.day)}
               aria-pressed={isSel}

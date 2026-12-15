@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Sidebar, WithSidebar } from "@/components/layout/SideNav";
-import { DemoBadge } from "@/components/ui/DemoBadge";
+import { NearestMeeting } from "@/components/mentorship/NearestMeeting";
 import { Icon } from "@/components/ui/Icon";
 import { Planet } from "@/components/ui/Planet";
-import { NEAREST, PLACES, REQUESTS } from "@/lib/mentorshipMock";
+import { PLACES } from "@/lib/mentorship";
 import { MENTOR_NAV } from "@/lib/nav";
 
-// Менторство · выбор действия. ЗАГЛУШКА: бэкенда менторства ещё нет, цифры из mentorshipMock.
+// Менторство · выбор действия. Ближайшая встреча — из API, остальное — описание раздела.
 export default function MentorshipPage() {
   return (
     <WithSidebar aside={<Sidebar title="Менторство" items={MENTOR_NAV} />}>
@@ -16,7 +16,6 @@ export default function MentorshipPage() {
           <p className="self-start rounded-full bg-black/50 px-4 py-1.5 text-xs text-ink-2">
             Менторство — студенты ГУАП помогают друг другу разобраться в темах химии
           </p>
-          <DemoBadge />
         </div>
 
         <div className="grid gap-5 lg:grid-cols-2">
@@ -38,32 +37,14 @@ export default function MentorshipPage() {
             glyph="chat"
             text="Найди заявки по своей теме, дате и месту — помоги разобраться и подними рейтинг помощи в профиле."
             steps={["Поиск по темам", "Фильтр по датам", "Фильтр по местам"]}
-            foot={`${REQUESTS.length} открытых заявок · ${PLACES.length} места`}
+            foot={`${PLACES.length} места встреч · только почта ГУАП`}
             cta="Смотреть заявки →"
             href="/mentorship/requests"
           />
         </div>
 
         <div className="grid gap-5 lg:grid-cols-2">
-          <section className="panel flex flex-col gap-2 p-6">
-            <h3 className="flex items-center gap-2 font-display font-bold">
-              <Icon name="calendar" className="size-5 text-lime" /> Твоя ближайшая встреча
-            </h3>
-            <p className="font-display text-3xl font-black text-lime [text-shadow:0_0_14px_rgb(216_228_58/0.5)] md:text-4xl">
-              через {NEAREST.countdown.replace(/ \d+ мин$/, "")}
-            </p>
-            <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-2">
-              <span className="flex items-center gap-1.5">
-                <Icon name="clock" className="size-4 text-neon" /> {NEAREST.date} · {NEAREST.time}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Icon name="pin" className="size-4 text-neon" /> {NEAREST.place}
-              </span>
-            </p>
-            <p className="text-xs text-mute">
-              Тема: {NEAREST.topic} · ментор {NEAREST.mentor}
-            </p>
-          </section>
+          <NearestMeeting />
 
           <section className="panel-dashed flex flex-col gap-2 p-6">
             <h3 className="flex items-center gap-2 font-display font-bold text-lime">
@@ -72,8 +53,8 @@ export default function MentorshipPage() {
             <ol className="flex list-inside list-decimal flex-col gap-1.5 text-sm text-ink-2">
               <li>Студент оставляет заявку: тема, день, время и место.</li>
               <li>Менторы видят заявки по своим темам и откликаются.</li>
-              <li>После встречи студент оставляет отзыв — он идёт в рейтинг помощи ментора.</li>
-              <li>Менторство доступно студентам ГУАП.</li>
+              <li>Автор подтверждает встречу — участники видят почту друг друга, чтобы договориться.</li>
+              <li>Менторство доступно пользователям с почтой @guap.ru.</li>
             </ol>
           </section>
         </div>
