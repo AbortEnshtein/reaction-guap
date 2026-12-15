@@ -22,9 +22,11 @@ class MentorRequest(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    date: Mapped[dt.date]  # желаемый день занятия
-    subject: Mapped[str] = mapped_column(String(200))
-    description: Mapped[str] = mapped_column(String(2000))
+    topic: Mapped[str] = mapped_column(String(50))  # id темы из каталога химии
+    description: Mapped[str] = mapped_column(String(2000))  # вопрос ученика
+    date: Mapped[dt.date]  # день занятия
+    slot: Mapped[str] = mapped_column(String(20))  # пара: «12:10–13:40»
+    place: Mapped[str] = mapped_column(String(100))  # корпус
     status: Mapped[MentorRequestStatus] = mapped_column(
         Enum(MentorRequestStatus, native_enum=False, length=20),
         default=MentorRequestStatus.pending,

@@ -25,9 +25,11 @@ def upgrade() -> None:
         "mentor_requests",
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.Column("user_id", sa.Uuid(), nullable=False),
-        sa.Column("date", sa.Date(), nullable=False),
-        sa.Column("subject", sa.String(length=200), nullable=False),
+        sa.Column("topic", sa.String(length=50), nullable=False),
         sa.Column("description", sa.String(length=2000), nullable=False),
+        sa.Column("date", sa.Date(), nullable=False),
+        sa.Column("slot", sa.String(length=20), nullable=False),
+        sa.Column("place", sa.String(length=100), nullable=False),
         sa.Column(
             "status",
             sa.Enum("pending", "accepted", "confirmed", "rejected", name="mentorrequeststatus", native_enum=False, length=20),

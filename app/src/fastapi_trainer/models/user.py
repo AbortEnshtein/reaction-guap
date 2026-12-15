@@ -5,6 +5,7 @@ from datetime import datetime
 from sqlalchemy import DateTime, Enum, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
+from fastapi_trainer.config import settings
 from fastapi_trainer.db import Base
 
 
@@ -24,6 +25,11 @@ class User (Base):
         default=UserRole.user,
         server_default=UserRole.user.value,
     )
+
+    @property
+    def is_university(self) -> bool:
+        """Почта вуза. Пока имя пользователя и есть e-mail; отдельный столбец email — в планах."""
+        return settings.is_university_email(self.name)
 
 class UserCoockie (Base):
     __tablename__ = "coockies"

@@ -40,4 +40,12 @@ class Settings(BaseSettings):
 
     stuck_after_min: int = 180
 
+    # Менторство доступно только пользователям с почтой вуза (через запятую, без @)
+    university_domains: str = "guap.ru"
+
+    def is_university_email(self, email: str) -> bool:
+        domain = email.rsplit("@", 1)[-1].lower() if "@" in email else ""
+        allowed = [d.strip().lower() for d in self.university_domains.split(",") if d.strip()]
+        return any(domain == d or domain.endswith("." + d) for d in allowed)  # и поддомены: stud.guap.ru
+
 settings = Settings()
