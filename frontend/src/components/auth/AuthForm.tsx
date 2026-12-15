@@ -1,11 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api";
+import { nextFromLocation } from "@/lib/returnTo";
 import { useAuth } from "../AuthProvider";
 import { Icon, type IconName } from "../ui/Icon";
+import { AuthLink } from "./AuthLink";
 
 // Форма входа/регистрации. Бэкенд принимает имя и пароль (POST /login, /register).
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
@@ -27,7 +28,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     try {
       const user = await (register ? api.register : api.login)(name.trim(), password);
       setUser(user);
-      router.push("/upload");
+      // вернуть туда, откуда пришли на вход; иначе — загрузка (для почты ГУАП) или главная (гость)
+      const full = user.is_university || user.role !== "user";
+      router.push(nextFromLocation() ?? (full ? "/upload" : "/"));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ошибка");
     } finally {
@@ -102,9 +105,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
       <p className="text-sm text-ink-2">
         {register ? "Уже есть аккаунт? " : "Нет аккаунта? "}
-        <Link href={register ? "/login" : "/register"} className="link">
+        <AuthLink to={register ? "/login" : "/register"} keepNext className="link">
           {register ? "Войти" : "Зарегистрироваться"}
-        </Link>
+        </AuthLink>
       </p>
     </form>
   );

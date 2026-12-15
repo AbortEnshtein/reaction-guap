@@ -7,6 +7,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import type { UserRole } from "@/lib/api";
 import { SOON_SECTIONS } from "@/lib/sections";
 import { useAuth } from "./AuthProvider";
+import { AuthLink } from "./auth/AuthLink";
 import { Icon, type IconName } from "./ui/Icon";
 
 export const ROLE_LABEL: Record<UserRole, string> = {
@@ -103,10 +104,10 @@ function UserChip() {
 
   if (!user)
     return (
-      <Link href="/login" aria-label="Войти" className="btn btn-ghost min-h-12 gap-3 p-1.5 sm:pr-5">
+      <AuthLink to="/login" aria-label="Войти" className="btn btn-ghost min-h-12 gap-3 p-1.5 sm:pr-5">
         <Avatar />
         <span className="hidden sm:inline">Войти</span>
-      </Link>
+      </AuthLink>
     );
 
   const staff = user.role === "moderator" || user.role === "admin";
