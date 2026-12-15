@@ -133,39 +133,3 @@ export function CalendarLegend() {
     </ul>
   );
 }
-
-/** Кнопки-слоты времени («12:10 – 13:40») */
-export function SlotPicker({
-  slots,
-  value,
-  onChange,
-  vertical = false,
-}: {
-  slots: string[];
-  value: string | null;
-  onChange: (s: string) => void;
-  vertical?: boolean;
-}) {
-  return (
-    <div className={`flex gap-2 ${vertical ? "flex-col items-start" : "flex-wrap"}`}>
-      {slots.map((s) => {
-        const on = value === s;
-        return (
-          <button
-            key={s}
-            onClick={() => onChange(s)}
-            aria-pressed={on}
-            className={`flex items-center gap-2 rounded-full border px-4 py-2 font-display text-sm font-bold transition ${
-              on
-                ? "border-neon bg-neon/15 text-white shadow-[0_0_12px_rgb(92_203_239/0.45)]"
-                : "border-white/15 bg-black/50 text-ink-2 hover:bg-white/10"
-            }`}
-          >
-            {on && <span className="size-1.5 rounded-full bg-lime" />}
-            {s}
-          </button>
-        );
-      })}
-    </div>
-  );
-}

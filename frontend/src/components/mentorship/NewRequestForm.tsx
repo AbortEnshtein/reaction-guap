@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import { useCatalog } from "@/lib/catalog";
-import { PLACES, TIME_PRESETS, dayLabel, isoDay, parseDay, timeLabel } from "@/lib/mentorship";
+import { PLACES, checkTime, dayLabel, isoDay, monthsBetween, parseDay, readPrefill, timeLabel } from "@/lib/mentorship";
 import { useTodayIso } from "@/lib/useTodayIso";
 import { Card } from "../ui/Card";
 import { Icon, type IconName } from "../ui/Icon";
@@ -12,21 +13,25 @@ import { Loading, Notice } from "../ui/Loading";
 import { Planet } from "../ui/Planet";
 import { Steps } from "../ui/Steps";
 import { Calendar } from "./Calendar";
+import { TimeRangePicker } from "./TimeRangePicker";
 
 const MONTHS_AHEAD = 2; // заявку можно оставить на текущий и два следующих месяца
 
-// Новая заявка на менторство: тема из каталога химии, день, время и место → POST /mentors/requests
+// Новая заявка на менторство: тема из каталога химии, день, время и место → POST /mentors/requests.
+// День и время можно предвыбрать на главной — они приходят в адресе (?date=&from=&to=).
 export function NewRequestForm() {
   const { data: catalog } = useCatalog();
   const todayIso = useTodayIso();
+  const params = useSearchParams();
+  const [prefill] = useState(() => readPrefill((k) => params.get(k)));
 
   const [section, setSection] = useState("general");
   const [topic, setTopic] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
-  const [shift, setShift] = useState(0); // на сколько месяцев вперёд листаем календарь
-  const [date, setDate] = useState<string | null>(null);
-  const [timeFrom, setTimeFrom] = useState("");
-  const [timeTo, setTimeTo] = useState("");
+  const [shift, setShift] = useState<number | null>(null); // месяцев вперёд; null — открыть месяц выбранной даты
+  const [date, setDate] = useState<string | null>(prefill.date);
+  const [timeFrom, setTimeFrom] = useState(prefill.from);
+  const [timeTo, setTimeTo] = useState(prefill.to);
   const [place, setPlace] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,11 +46,13 @@ export function NewRequestForm() {
 
   if (!todayIso) return <Loading />;
   const now = parseDay(todayIso);
-  const view = new Date(now.getFullYear(), now.getMonth() + shift, 1);
-  const selectedDay = date && date.startsWith(isoDay(view).slice(0, 8)) ? Number(date.slice(8)) : null;
+  const dateOk = date != null && date >= todayIso; // прошедший день из старой ссылки не считаем выбранным
+  const months = Math.min(MONTHS_AHEAD, Math.max(0, shift ?? (dateOk ? monthsBetween(now, parseDay(date)) : 0)));
+  const view = new Date(now.getFullYear(), now.getMonth() + months, 1);
+  const selectedDay = dateOk && date && date.startsWith(isoDay(view).slice(0, 8)) ? Number(date.slice(8)) : null;
 
   const s1 = question.trim().length > 0 && topicId != null;
-  const s2 = date != null;
+  const s2 = dateOk;
   const timeError = checkTime(timeFrom, timeTo);
   const s3 = timeFrom !== "" && timeTo !== "" && !timeError && place != null;
   const ready = s1 && s2 && s3;
@@ -61,7 +68,7 @@ export function NewRequestForm() {
   }
 
   async function submit() {
-    if (!ready || !topicId || !date || !place) return;
+    if (!ready || !topicId || !date || !place) return; // ready уже включает dateOk
     setSending(true);
     setError(null);
     try {
@@ -120,40 +127,25 @@ export function NewRequestForm() {
               <Calendar
                 year={view.getFullYear()}
                 month={view.getMonth()}
-                today={shift === 0 ? now.getDate() : undefined}
+                today={months === 0 ? now.getDate() : undefined}
                 states={{}}
                 selected={selectedDay}
                 onSelect={(d) => setDate(isoDay(new Date(view.getFullYear(), view.getMonth(), d)))}
-                onPrev={shift > 0 ? () => setShift(shift - 1) : undefined}
-                onNext={shift < MONTHS_AHEAD ? () => setShift(shift + 1) : undefined}
+                onPrev={months > 0 ? () => setShift(months - 1) : undefined}
+                onNext={months < MONTHS_AHEAD ? () => setShift(months + 1) : undefined}
               />
             </div>
           </Card>
 
           <Card title="3 · Время и место" icon="clock">
-            <div className="flex flex-wrap items-center gap-3">
-              <TimeInput label="с" value={timeFrom} onChange={setTimeFrom} />
-              <TimeInput label="до" value={timeTo} onChange={setTimeTo} />
-              <span className="text-xs text-mute">или пара:</span>
-              {TIME_PRESETS.map(([from, to]) => {
-                const on = timeFrom === from && timeTo === to;
-                return (
-                  <button
-                    key={from}
-                    type="button"
-                    className="chip"
-                    aria-pressed={on}
-                    onClick={() => {
-                      setTimeFrom(from);
-                      setTimeTo(to);
-                    }}
-                  >
-                    {timeLabel(from, to)}
-                  </button>
-                );
-              })}
-            </div>
-            {timeError && timeFrom && timeTo && <p className="text-xs text-rose">{timeError}</p>}
+            <TimeRangePicker
+              from={timeFrom}
+              to={timeTo}
+              onChange={(f, t) => {
+                setTimeFrom(f);
+                setTimeTo(t);
+              }}
+            />
             <div className="flex flex-wrap gap-2">
               {PLACES.map((p) => (
                 <button key={p} type="button" className="chip" aria-pressed={place === p} onClick={() => setPlace(p)}>
@@ -170,7 +162,7 @@ export function NewRequestForm() {
               <Icon name="hand" className="size-5 text-lime" /> Твоя заявка
             </h2>
             <SummaryRow icon="atom" label="Тема" value={topicInfo ? `${topicInfo.title} · ${topicInfo.grade} кл.` : "—"} />
-            <SummaryRow icon="calendar" label="День" value={date ? dayLabel(date) : "—"} />
+            <SummaryRow icon="calendar" label="День" value={dateOk && date ? dayLabel(date) : "—"} />
             <SummaryRow icon="clock" label="Время" value={timeFrom && timeTo && !timeError ? timeLabel(timeFrom, timeTo) : "—"} />
             <SummaryRow icon="pin" label="Место" value={place ?? "—"} />
             {error && <Notice tone="error">{error}</Notice>}
@@ -212,33 +204,6 @@ export function NewRequestForm() {
         </div>
       </div>
     </div>
-  );
-}
-
-// Те же правила, что на бэкенде (schemas/mentors.py): 7:00–22:00, конец позже начала, не дольше 4 часов
-function checkTime(from: string, to: string): string | null {
-  if (!from || !to) return "Укажи время начала и конца";
-  const min = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-  if (min(from) < 7 * 60 || min(to) > 22 * 60) return "Встречи — с 7:00 до 22:00";
-  if (min(to) <= min(from)) return "Конец должен быть позже начала";
-  if (min(to) - min(from) > 4 * 60) return "Встреча не дольше 4 часов";
-  return null;
-}
-
-function TimeInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <label className="flex items-center gap-2 rounded-2xl border border-white/15 bg-black/50 px-3 py-2 font-display font-bold">
-      <span className="text-sm text-ink-2">{label}</span>
-      <input
-        type="time"
-        min="07:00"
-        max="22:00"
-        step={300}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="bg-transparent text-ink outline-none [color-scheme:dark]"
-      />
-    </label>
   );
 }
 
