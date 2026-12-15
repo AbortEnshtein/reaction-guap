@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Менторство</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .step { top: 300px; width: 310px; height: 215px; }
+  .who { position: absolute; top: 250px; font-size: 16px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+  .legend { position: absolute; right: 80px; top: 64px; display: flex; gap: 26px; font-size: 18px; color: var(--ink-2); }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
+  .box .tag { font-family: "Kelly Slab", monospace; }
+</style>
+</head>
+<body>
+<h1>Менторство: <span>от заявки до встречи</span></h1>
+<p class="sub">Студенты ГУАП помогают друг другу разобраться в темах химии</p>
+<div class="legend">
+  <span><i style="background:var(--lime)"></i>ученик</span>
+  <span><i style="background:var(--neon)"></i>ментор</span>
+  <span><i style="background:var(--violet)"></i>оба</span>
+</div>
+
+<svg class="wires" viewBox="0 0 1920 1080">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#5ccbef"/>
+    </marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#ff6b8a"/>
+    </marker>
+  </defs>
+  <path class="wire" d="M390 407 L436 407" marker-end="url(#a)"/>
+  <path class="wire" d="M760 407 L806 407" marker-end="url(#a)"/>
+  <path class="wire" d="M1130 407 L1176 407" marker-end="url(#a)"/>
+  <path class="wire" d="M1500 407 L1546 407" marker-end="url(#a)"/>
+  <!-- отмена из «заявки» и «отклика» -->
+  <path class="wire rose dash" d="M605 515 C605 600 760 590 810 636" marker-end="url(#ar)"/>
+  <path class="wire rose dash" d="M975 515 C975 580 1000 590 1000 632" marker-end="url(#ar)"/>
+  <text class="wlabel" x="470" y="600">автор отменил</text>
+  <text class="wlabel" x="1012" y="590">кто-то из двоих отказался</text>
+</svg>
+
+<div class="who" style="left:80px;color:var(--mute)">вход</div>
+<div class="who" style="left:450px;color:var(--lime)">ученик</div>
+<div class="who" style="left:820px;color:var(--neon)">ментор</div>
+<div class="who" style="left:1190px;color:var(--lime)">ученик</div>
+<div class="who" style="left:1560px;color:var(--violet)">оба</div>
+
+<div class="box step dashed" style="left:80px">
+  <div class="num" style="background:var(--mute);box-shadow:none">1</div>
+  <div class="t">Почта ГУАП</div>
+  <div class="d">@st.guap.ru у студентов, @guap.ru у сотрудников. Гость только смотрит видео</div>
+</div>
+<div class="box step lime" style="left:450px">
+  <div class="num" style="background:var(--lime);box-shadow:0 0 16px rgb(216 228 58 / 0.6)">2</div>
+  <div class="t">Заявка</div>
+  <div class="d">тема из каталога химии, вопрос, день, пара и корпус</div>
+  <span class="tag lime">pending</span>
+</div>
+<div class="box step" style="left:820px">
+  <div class="num">3</div>
+  <div class="t">Отклик</div>
+  <div class="d">ментор находит заявку по теме, дате и месту и откликается</div>
+  <span class="tag neon">accepted</span>
+</div>
+<div class="box step lime" style="left:1190px">
+  <div class="num" style="background:var(--lime);box-shadow:0 0 16px rgb(216 228 58 / 0.6)">4</div>
+  <div class="t">Подтверждение</div>
+  <div class="d">автор подтверждает — оба видят почту друг друга</div>
+  <span class="tag lime">confirmed</span>
+</div>
+<div class="box step violet" style="left:1560px">
+  <div class="num" style="background:var(--violet);box-shadow:0 0 16px rgb(169 139 240 / 0.6)">5</div>
+  <div class="t">Встреча</div>
+  <div class="d">в «ближайшей встрече» на главной и в разделе менторства</div>
+</div>
+
+<div class="box rose" style="left:740px;top:640px;width:440px;height:150px">
+  <div class="k">rejected</div>
+  <div class="t" style="font-size:23px">Отмена с причиной</div>
+  <div class="d">причину видит второй участник</div>
+</div>
+
+<div class="foot" style="right:auto;width:1000px;bottom:70px;flex-direction:column;gap:14px">
+  <div><b>Без гонок</b> — если два ментора откликнутся одновременно, заявку получит один</div>
+  <div><b>Права на сервере</b> — на свою заявку не откликнуться, подтверждает только автор</div>
+  <div><b>Темы общие с видео</b> — заявка ссылается на тот же каталог из 85 тем</div>
+</div>
+</body>
+</html>
