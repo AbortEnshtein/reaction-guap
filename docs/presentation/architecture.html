@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Архитектура</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Архитектура <span>платформы</span></h1>
+<p class="sub">Тяжёлая обработка — в фоне, ИИ — локально на своём сервере</p>
+
+<svg class="wires" viewBox="0 0 1920 1080">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#5ccbef"/>
+    </marker>
+    <marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#a98bf0"/>
+    </marker>
+  </defs>
+  <path class="wire" d="M320 480 L376 480" marker-end="url(#a)"/>
+  <path class="wire" d="M670 480 L726 480" marker-end="url(#a)"/>
+  <text class="wlabel" x="676" y="466">/api</text>
+  <path class="wire" d="M1050 480 L1106 480" marker-end="url(#a)"/>
+  <path class="wire" style="stroke:#a98bf0" d="M1245 318 L1245 376" marker-end="url(#av)"/>
+  <path class="wire" d="M1380 450 C1420 450 1425 357 1466 357" marker-end="url(#a)"/>
+  <path class="wire" d="M1380 510 C1420 510 1425 612 1466 612" marker-end="url(#a)"/>
+  <path class="wire" d="M890 580 L890 806" marker-end="url(#a)"/>
+  <text class="wlabel" x="904" y="700">данные и файлы</text>
+  <path class="wire" d="M1650 742 L1650 806" marker-end="url(#a)"/>
+  <text class="wlabel" x="1664" y="782">результаты</text>
+</svg>
+
+<div class="box" style="left:60px;top:370px;width:260px;height:220px">
+  <div class="k">Клиенты</div>
+  <div class="t" style="font-size:22px">Пользователи</div>
+  <div class="d">Автор лекций<br>Модератор<br>Ученик</div>
+</div>
+
+<div class="box" style="left:380px;top:380px;width:290px;height:200px">
+  <div class="k">Frontend</div>
+  <div class="t">Next.js 16</div>
+  <div class="d">React 19 · TypeScript<br>Tailwind CSS 4</div>
+</div>
+
+<div class="box" style="left:730px;top:380px;width:320px;height:200px">
+  <div class="k">Backend API</div>
+  <div class="t">FastAPI</div>
+  <div class="d">загрузка частями, статусы,<br>решения модератора</div>
+</div>
+
+<div class="box violet" style="left:1110px;top:196px;width:270px;height:122px;padding:18px 24px">
+  <div class="k">Расписание</div>
+  <div class="t" style="font-size:22px">Celery Beat</div>
+</div>
+
+<div class="box" style="left:1110px;top:380px;width:270px;height:200px">
+  <div class="k">Очереди</div>
+  <div class="t">Redis 7</div>
+  <div class="d">брокер задач,<br>сохранение на диск</div>
+</div>
+
+<div class="box dashed" style="left:1440px;top:200px;width:420px;height:542px;border-color:rgb(92 203 239 / 0.45)"></div>
+<div class="group-label" style="left:1470px;top:186px">Celery-воркеры</div>
+
+<div class="box" style="left:1470px;top:240px;width:360px;height:235px">
+  <div class="k">Очередь ml</div>
+  <div class="t">Проверка видео</div>
+  <div class="d">кадры и аудио — FFmpeg<br>кадры — NudeNet<br>текст и темы — e5 (ONNX)</div>
+  <span class="tag neon">лимит 2 ГБ RAM</span>
+</div>
+
+<div class="box" style="left:1470px;top:505px;width:360px;height:215px">
+  <div class="k">Очередь ml_long</div>
+  <div class="t">Речь в текст</div>
+  <div class="d">faster-whisper (small)<br>расшифровка лекции</div>
+  <span class="tag neon">лимит 2 ГБ RAM</span>
+</div>
+
+<div class="box dashed" style="left:730px;top:810px;width:1130px;height:190px;border-color:rgb(216 228 58 / 0.5)"></div>
+<div class="group-label" style="left:760px;top:796px">Данные</div>
+
+<div class="box" style="left:760px;top:845px;width:340px;height:130px;padding:18px 24px">
+  <div class="t" style="font-size:22px">PostgreSQL 17</div>
+  <div class="d">видео, статусы, расшифровки,<br>находки модерации</div>
+</div>
+<div class="box" style="left:1130px;top:845px;width:340px;height:130px;padding:18px 24px">
+  <div class="t" style="font-size:22px">Хранилище</div>
+  <div class="d">оригиналы видео,<br>кадры, аудио</div>
+</div>
+<div class="box lime" style="left:1500px;top:845px;width:330px;height:130px;padding:18px 24px">
+  <div class="t" style="font-size:22px">Модели ИИ</div>
+  <div class="d">Whisper · NudeNet · e5<br><span class="lime-text">локально, на CPU</span></div>
+</div>
+
+<div class="foot" style="left:80px;right:auto;width:600px;bottom:90px;flex-direction:column;gap:14px">
+  <div><b>Без облака</b> — данные не покидают сервер</div>
+  <div><b>Очереди</b> — сайт не ждёт обработку</div>
+  <div><b>Docker Compose</b> — всё поднимается одной командой</div>
+</div>
+</body>
+</html>

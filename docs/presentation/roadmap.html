@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Перспективы развития</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .stage { top: 330px; width: 420px; height: 500px; padding: 30px 30px; }
+  .stage ul { margin-top: 18px; padding-left: 0; list-style: none; }
+  .stage li {
+    position: relative;
+    padding-left: 22px;
+    margin-bottom: 14px;
+    font-size: 19px;
+    line-height: 1.35;
+    color: var(--ink-2);
+  }
+  .stage li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 9px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--neon);
+  }
+  .stage.lime li::before { background: var(--lime); }
+  .stage.violet li::before { background: var(--violet); }
+  .stage.amber li::before { background: var(--amber); }
+  .stage li b { color: var(--ink); font-weight: 600; }
+  .dot {
+    position: absolute;
+    top: 236px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 4px solid var(--space-900);
+  }
+</style>
+</head>
+<body>
+<h1>Перспективы <span>развития</span></h1>
+<p class="sub">От MVP по химии — к образовательной платформе по школьным предметам</p>
+
+<svg class="wires" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="290" y1="0" x2="1830" y2="0">
+      <stop offset="0" stop-color="#d8e43a"/>
+      <stop offset="0.35" stop-color="#5ccbef"/>
+      <stop offset="0.7" stop-color="#a98bf0"/>
+      <stop offset="1" stop-color="#f5a54a"/>
+    </linearGradient>
+  </defs>
+  <path d="M290 251 L1830 251" stroke="url(#g)" stroke-width="4" fill="none"/>
+  <path d="M290 251 L1830 251" stroke="url(#g)" stroke-width="14" fill="none" opacity="0.15"/>
+  <path d="M290 266 L290 326" class="wire lime"/>
+  <path d="M735 266 L735 326" class="wire"/>
+  <path d="M1180 266 L1180 326" class="wire" style="stroke:#a98bf0"/>
+  <path d="M1625 266 L1625 326" class="wire amber"/>
+</svg>
+
+<div class="dot" style="left:275px;background:var(--lime);box-shadow:0 0 18px var(--lime)"></div>
+<div class="dot" style="left:720px;background:var(--neon);box-shadow:0 0 18px var(--neon)"></div>
+<div class="dot" style="left:1165px;background:var(--violet);box-shadow:0 0 18px var(--violet)"></div>
+<div class="dot" style="left:1610px;background:var(--amber);box-shadow:0 0 18px var(--amber)"></div>
+
+<div class="box stage lime" style="left:80px">
+  <div class="k">Готово · MVP</div>
+  <div class="t">Химия</div>
+  <ul>
+    <li><b>Загрузка лекций</b> и ИИ-модерация на своём сервере</li>
+    <li><b>Каталог 85 тем</b> по ФРП 8–11, коды ОГЭ/ЕГЭ</li>
+    <li><b>Кабинет модератора</b> с находками ИИ</li>
+    <li><b>Надёжная обработка:</b> отмена, повтор, уборка</li>
+  </ul>
+</div>
+
+<div class="box stage" style="left:525px">
+  <div class="k">Ближайший шаг</div>
+  <div class="t">Качество</div>
+  <ul>
+    <li><b>Автотеги тем</b> — лекция сама попадает в каталог</li>
+    <li><b>Плеер 480p/720p</b> (HLS) — смотреть без подтормаживаний</li>
+    <li><b>Апелляции</b> на решение модерации</li>
+    <li><b>Точнее ИИ:</b> текст со слайдов (OCR), русская речь (GigaAM)</li>
+  </ul>
+</div>
+
+<div class="box stage violet" style="left:970px">
+  <div class="k">Средний срок</div>
+  <div class="t">Обучение</div>
+  <ul>
+    <li><b>Менторство:</b> заявки, календарь, занятия со студентами</li>
+    <li><b>Подготовка к ОГЭ/ЕГЭ</b> — подборки по кодам кодификатора</li>
+    <li><b>Поиск по лекциям:</b> «где объясняют правило Марковникова» → нужная минута</li>
+    <li><b>Рекомендации</b> по пройденным темам</li>
+  </ul>
+</div>
+
+<div class="box stage amber" style="left:1415px">
+  <div class="k">Дальше</div>
+  <div class="t">Масштаб</div>
+  <ul>
+    <li><b>Новые предметы:</b> биология, физика — тот же подход: каталог по ФРП</li>
+    <li><b>Вход через аккаунт ГУАП</b></li>
+    <li><b>Ускорение на GPU</b> и больше воркеров под нагрузку</li>
+    <li><b>Мобильная версия</b> (PWA)</li>
+  </ul>
+</div>
+<div class="foot" style="bottom:120px">
+  <div><b>Фундамент уже готов:</b> каталог тем, очереди задач и локальный ИИ — каждый следующий этап строится на них</div>
+</div>
+</body>
+</html>

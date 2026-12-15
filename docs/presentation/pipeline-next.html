@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Развитие конвейера</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .s { width: 260px; height: 150px; padding: 20px 22px; }
+  .s .t { font-size: 21px; }
+  .s .d { font-size: 16px; margin-top: 6px; }
+  .now { top: 440px; }
+  .new { border-style: dashed; border-color: rgb(169 139 240 / 0.85); background: rgb(7 19 26 / 0.7);
+         box-shadow: 0 0 26px rgb(169 139 240 / 0.2); }
+  .new .k { color: var(--violet); }
+  .legend { position: absolute; left: 80px; bottom: 48px; display: flex; gap: 48px; font-size: 19px; color: var(--ink-2); align-items: center; }
+  .sw { display: inline-block; width: 46px; height: 22px; border-radius: 8px; vertical-align: -5px; margin-right: 10px; }
+</style>
+</head>
+<body>
+<h1>Как вырастет <span>ИИ-конвейер</span></h1>
+<p class="sub">Новые шаги встраиваются в ту же цепочку задач — без переделки архитектуры</p>
+
+<svg class="wires" viewBox="0 0 1920 1080">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#5ccbef"/>
+    </marker>
+    <marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#a98bf0"/>
+    </marker>
+  </defs>
+  <!-- текущая цепочка: x = 70, 375, 680, 985, 1290, 1595; ширина 260 -->
+  <path class="wire" d="M330 515 L371 515" marker-end="url(#a)"/>
+  <path class="wire" d="M635 515 L676 515" marker-end="url(#a)"/>
+  <path class="wire" d="M940 515 L981 515" marker-end="url(#a)"/>
+  <path class="wire" d="M1245 515 L1286 515" marker-end="url(#a)"/>
+  <path class="wire" d="M1550 515 L1591 515" marker-end="url(#a)"/>
+  <!-- новое сверху -->
+  <path class="wire dash" style="stroke:#a98bf0" d="M505 370 L505 436" marker-end="url(#av)"/>
+  <path class="wire dash" style="stroke:#a98bf0" d="M810 370 L810 436" marker-end="url(#av)"/>
+  <path class="wire dash" style="stroke:#a98bf0" d="M1725 436 L1725 370" marker-end="url(#av)"/>
+  <!-- новое снизу -->
+  <path class="wire dash" style="stroke:#a98bf0" d="M1115 728 L1115 596" marker-end="url(#av)"/>
+  <path class="wire dash" style="stroke:#a98bf0" d="M1420 590 L1420 726" marker-end="url(#av)"/>
+  <path class="wire dash" style="stroke:#a98bf0" d="M1725 590 L1725 726" marker-end="url(#av)"/>
+</svg>
+
+<!-- сейчас -->
+<div class="box s now" style="left:70px">
+  <div class="k">Сейчас</div><div class="t">Загрузка</div><div class="d">по частям, проверка дублей</div>
+</div>
+<div class="box s now" style="left:375px">
+  <div class="k">Сейчас</div><div class="t">Кадры</div><div class="d">FFmpeg</div>
+</div>
+<div class="box s now" style="left:680px">
+  <div class="k">Сейчас</div><div class="t">Проверка кадров</div><div class="d">NudeNet</div>
+</div>
+<div class="box s now" style="left:985px">
+  <div class="k">Сейчас</div><div class="t">Речь в текст</div><div class="d">Whisper small</div>
+</div>
+<div class="box s now" style="left:1290px">
+  <div class="k">Сейчас</div><div class="t">Анализ текста</div><div class="d">лексика, темы (e5)</div>
+</div>
+<div class="box s now lime" style="left:1595px">
+  <div class="k">Сейчас</div><div class="t">Решение</div><div class="d">одобрить · модератору · отказ</div>
+</div>
+
+<!-- новое сверху -->
+<div class="box s new" style="left:375px;top:220px">
+  <div class="k">Новое</div><div class="t">OCR слайдов</div><div class="d">текст с доски и слайдов → темы точнее</div>
+</div>
+<div class="box s new" style="left:680px;top:220px">
+  <div class="k">Новое</div><div class="t">CLIP</div><div class="d">смысл кадра: формулы, опыты, оффтоп</div>
+</div>
+<div class="box s new" style="left:1595px;top:220px">
+  <div class="k">Новое</div><div class="t">Апелляция</div><div class="d">автор оспаривает → модератор → повторная проверка</div>
+</div>
+
+<!-- новое снизу -->
+<div class="box s new" style="left:985px;top:730px">
+  <div class="k">Новое</div><div class="t">GigaAM</div><div class="d">точнее на русской речи и терминах</div>
+</div>
+<div class="box s new" style="left:1290px;top:730px">
+  <div class="k">Новое</div><div class="t">Автотеги</div><div class="d">темы, класс, ОГЭ/ЕГЭ из каталога</div>
+</div>
+<div class="box s new" style="left:1595px;top:730px">
+  <div class="k">Новое</div><div class="t">Видео HLS</div><div class="d">480p / 720p, плеер без задержек</div>
+</div>
+
+<div class="legend">
+  <span><span class="sw" style="border:2px solid rgb(92 203 239 / 0.7)"></span>работает сейчас</span>
+  <span><span class="sw" style="border:2px dashed rgb(169 139 240 / 0.9)"></span>в планах</span>
+  <span><b class="lime-text">Принцип:</b> новые модели — тоже локальные и лёгкие, работают на CPU</span>
+</div>
+</body>
+</html>
