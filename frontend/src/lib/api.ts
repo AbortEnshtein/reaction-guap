@@ -8,7 +8,7 @@
 // GET  /watch/{video_id}/file  -> видео, с поддержкой Range (перемотка); 404 так же
 //
 // ── Менторство (только почта вуза или admin, иначе 403) ─────────────────────────
-// POST   /mentors/requests                JSON MentorRequestIn -> 201 MentorRequestOut   (422 — тема/дата/время/место)
+// POST   /mentors/requests                JSON MentorRequestIn -> 201 MentorRequestOut   (422 — тема/дата/время 7–22 ч до 4 ч/место)
 // GET    /mentors/requests?status=pending -> MentorRequestOut[]  (по дате занятия)
 // GET    /mentors/requests/mine           -> мои заявки и те, где я ментор
 // POST   /mentors/requests/{id}/accept    -> 204; 409 — уже взяли / своя заявка
@@ -108,7 +108,14 @@ export type PublicVideo = {
 export type TopicVideosOut = { total: number; items: PublicVideo[] };
 
 export type MentorStatus = "pending" | "accepted" | "confirmed" | "rejected";
-export type MentorRequestIn = { topic: string; description: string; date: string; slot: string; place: string };
+export type MentorRequestIn = {
+  topic: string;
+  description: string;
+  date: string; // «2026-12-17»
+  time_from: string; // «12:10»; в ответе бэкенд отдаёт «12:10:00»
+  time_to: string;
+  place: string;
+};
 export type MentorRequestOut = MentorRequestIn & {
   id: string;
   user_id: string;

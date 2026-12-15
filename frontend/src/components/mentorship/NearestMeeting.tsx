@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { type MentorRequestOut, api } from "@/lib/api";
 import { topicsById, useCatalog } from "@/lib/catalog";
-import { dayLabel, parseDay, shortName, today } from "@/lib/mentorship";
+import { dayLabel, parseDay, shortName, today, timeLabel } from "@/lib/mentorship";
+import { usePoll } from "@/lib/usePoll";
 import { useAuth } from "../AuthProvider";
 import { Icon } from "../ui/Icon";
 
@@ -24,7 +25,7 @@ export function NearestMeeting() {
   const allowed = !!user && (user.is_university || user.role !== "user");
   const [next, setNext] = useState<MentorRequestOut | null | undefined>(undefined);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     if (!allowed) return;
     api.myMentorRequests().then(
       (items) => {
@@ -34,6 +35,8 @@ export function NearestMeeting() {
       () => setNext(null),
     );
   }, [allowed]);
+  useEffect(load, [load]);
+  usePoll(load, 30_000);
 
   return (
     <section className="panel flex flex-col gap-2 p-6">
@@ -58,7 +61,7 @@ export function NearestMeeting() {
           </p>
           <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-2">
             <span className="flex items-center gap-1.5">
-              <Icon name="clock" className="size-4 text-neon" /> {dayLabel(next.date)} · {next.slot}
+              <Icon name="clock" className="size-4 text-neon" /> {dayLabel(next.date)} · {timeLabel(next.time_from, next.time_to)}
             </span>
             <span className="flex items-center gap-1.5">
               <Icon name="pin" className="size-4 text-neon" /> {next.place}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { SLOTS, parseDay } from "@/lib/mentorship";
+import { TIME_PRESETS, parseDay, timeLabel } from "@/lib/mentorship";
 import { useTodayIso } from "@/lib/useTodayIso";
 import { Calendar, SlotPicker } from "../mentorship/Calendar";
 import { NearestMeeting } from "../mentorship/NearestMeeting";
@@ -13,7 +13,8 @@ export function MentorshipTeaser() {
   const todayIso = useTodayIso();
   const now = todayIso ? parseDay(todayIso) : null;
   const [day, setDay] = useState<number | null>(null);
-  const [slot, setSlot] = useState<string | null>(SLOTS[0]);
+  const presets = TIME_PRESETS.map(([from, to]) => timeLabel(from, to));
+  const [slot, setSlot] = useState<string | null>(presets[0]);
   // «17 декабря» — родительный падеж месяца даёт сам toLocaleDateString, когда есть число
   const dayText = day && now
     ? new Date(now.getFullYear(), now.getMonth(), day).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })
@@ -52,7 +53,8 @@ export function MentorshipTeaser() {
           <p className="flex items-center gap-2 text-xs text-ink-2">
             <Step n={2} /> Время{dayText ? ` на ${dayText}` : ""}
           </p>
-          <SlotPicker slots={SLOTS} value={slot} onChange={setSlot} vertical />
+          <SlotPicker slots={presets} value={slot} onChange={setSlot} vertical />
+          <p className="text-xs text-mute">в заявке время можно указать любое</p>
         </div>
 
         <div className="flex flex-col gap-3">

@@ -25,7 +25,8 @@ class MentorRequest(Base):
     topic: Mapped[str] = mapped_column(String(50))  # id темы из каталога химии
     description: Mapped[str] = mapped_column(String(2000))  # вопрос ученика
     date: Mapped[dt.date]  # день занятия
-    slot: Mapped[str] = mapped_column(String(20))  # пара: «12:10–13:40»
+    time_from: Mapped[dt.time]  # начало встречи
+    time_to: Mapped[dt.time]  # конец встречи
     place: Mapped[str] = mapped_column(String(100))  # корпус
     status: Mapped[MentorRequestStatus] = mapped_column(
         Enum(MentorRequestStatus, native_enum=False, length=20),

@@ -1,7 +1,12 @@
 import type { MentorStatus } from "./api";
 
-// Время и места встреч. Тот же список проверяет бэкенд (schemas/mentors.py: Slot, Place).
-export const SLOTS = ["12:10–13:40", "13:50–15:20", "15:30–17:00"];
+// Корпуса для встреч — тот же список проверяет бэкенд (schemas/mentors.py: Place).
+// Время свободное (7:00–22:00, до 4 часов); пары ниже — только быстрые подсказки.
+export const TIME_PRESETS: [string, string][] = [
+  ["12:10", "13:40"],
+  ["13:50", "15:20"],
+  ["15:30", "17:00"],
+];
 export const PLACES = ["Б. Морская 67", "Гастелло 15", "Ленсовета 14"];
 
 export const STATUS: Record<MentorStatus, { label: string; tone: string }> = {
@@ -33,3 +38,7 @@ export function today(): Date {
 
 /** Имя для показа: почта без домена («ivanov@st.guap.ru» → «ivanov») */
 export const shortName = (name: string) => name.split("@")[0];
+
+/** «12:10:00» → «12:10» */
+export const hhmm = (t: string) => t.slice(0, 5);
+export const timeLabel = (from: string, to: string) => `${hhmm(from)}–${hhmm(to)}`;

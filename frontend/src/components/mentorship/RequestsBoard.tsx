@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, type MentorRequestOut, api } from "@/lib/api";
 import { topicsById, useCatalog } from "@/lib/catalog";
-import { PLACES, dayLabel, parseDay, shortName, today } from "@/lib/mentorship";
+import { PLACES, dayLabel, parseDay, shortName, today, timeLabel } from "@/lib/mentorship";
+import { usePoll } from "@/lib/usePoll";
 import { useAuth } from "../AuthProvider";
 import { Avatar } from "../Header";
 import { Icon } from "../ui/Icon";
@@ -40,9 +41,25 @@ export function RequestsBoard() {
   const [busy, setBusy] = useState<string | null>(null);
   const [taken, setTaken] = useState<Record<string, string>>({}); // id → результат отклика
 
+  const takenRef = useRef(taken);
   useEffect(() => {
-    api.mentorRequests("pending").then(setItems, (e) => setError(e instanceof Error ? e.message : String(e)));
+    takenRef.current = taken;
+  });
+
+  // Список открытых заявок обновляется сам: новые появляются, взятые другими менторами исчезают.
+  // Карточки, на которые откликнулся я, оставляем до перезагрузки — чтобы было видно результат.
+  const load = useCallback(() => {
+    api.mentorRequests("pending").then(
+      (fresh) =>
+        setItems((prev) => {
+          const mine = (prev ?? []).filter((r) => takenRef.current[r.id] && !fresh.some((f) => f.id === r.id));
+          return [...fresh, ...mine];
+        }),
+      (e) => setError(e instanceof Error ? e.message : String(e)),
+    );
   }, []);
+  useEffect(load, [load]);
+  usePoll(load, 20_000);
 
   async function accept(id: string) {
     setBusy(id);
@@ -129,7 +146,7 @@ export function RequestsBoard() {
               <p className="text-sm whitespace-pre-line text-ink-2">{r.description}</p>
               <p className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-2">
                 <span className="flex items-center gap-1.5">
-                  <Icon name="calendar" className="size-4 text-lime" /> {dayLabel(r.date)} · {r.slot}
+                  <Icon name="calendar" className="size-4 text-lime" /> {dayLabel(r.date)} · {timeLabel(r.time_from, r.time_to)}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Icon name="pin" className="size-4 text-lime" /> {r.place}

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import { useCatalog } from "@/lib/catalog";
-import { PLACES, SLOTS, dayLabel, isoDay, parseDay } from "@/lib/mentorship";
+import { PLACES, TIME_PRESETS, dayLabel, isoDay, parseDay, timeLabel } from "@/lib/mentorship";
 import { useTodayIso } from "@/lib/useTodayIso";
 import { Card } from "../ui/Card";
 import { Icon, type IconName } from "../ui/Icon";
@@ -25,7 +25,8 @@ export function NewRequestForm() {
   const [question, setQuestion] = useState("");
   const [shift, setShift] = useState(0); // на сколько месяцев вперёд листаем календарь
   const [date, setDate] = useState<string | null>(null);
-  const [slot, setSlot] = useState<string | null>(null);
+  const [timeFrom, setTimeFrom] = useState("");
+  const [timeTo, setTimeTo] = useState("");
   const [place, setPlace] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,24 +46,26 @@ export function NewRequestForm() {
 
   const s1 = question.trim().length > 0 && topicId != null;
   const s2 = date != null;
-  const s3 = slot != null && place != null;
+  const timeError = checkTime(timeFrom, timeTo);
+  const s3 = timeFrom !== "" && timeTo !== "" && !timeError && place != null;
   const ready = s1 && s2 && s3;
 
   function reset() {
     setQuestion("");
     setDate(null);
-    setSlot(null);
+    setTimeFrom("");
+    setTimeTo("");
     setPlace(null);
     setSent(false);
     setError(null);
   }
 
   async function submit() {
-    if (!ready || !topicId || !date || !slot || !place) return;
+    if (!ready || !topicId || !date || !place) return;
     setSending(true);
     setError(null);
     try {
-      await api.createMentorRequest({ topic: topicId, description: question.trim(), date, slot, place });
+      await api.createMentorRequest({ topic: topicId, description: question.trim(), date, time_from: timeFrom, time_to: timeTo, place });
       setSent(true);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Не удалось отправить заявку");
@@ -128,24 +131,29 @@ export function NewRequestForm() {
           </Card>
 
           <Card title="3 · Время и место" icon="clock">
-            <div className="flex flex-wrap gap-2">
-              {SLOTS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setSlot(s)}
-                  aria-pressed={slot === s}
-                  className={`flex items-center gap-2 rounded-2xl border px-4 py-2.5 font-display font-bold transition ${
-                    slot === s
-                      ? "border-neon bg-neon/15 shadow-[0_0_12px_rgb(92_203_239/0.45)]"
-                      : "border-white/15 bg-black/50 text-ink-2 hover:bg-white/10"
-                  }`}
-                >
-                  {slot === s && <span className="size-1.5 rounded-full bg-lime" />}
-                  {s}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-3">
+              <TimeInput label="с" value={timeFrom} onChange={setTimeFrom} />
+              <TimeInput label="до" value={timeTo} onChange={setTimeTo} />
+              <span className="text-xs text-mute">или пара:</span>
+              {TIME_PRESETS.map(([from, to]) => {
+                const on = timeFrom === from && timeTo === to;
+                return (
+                  <button
+                    key={from}
+                    type="button"
+                    className="chip"
+                    aria-pressed={on}
+                    onClick={() => {
+                      setTimeFrom(from);
+                      setTimeTo(to);
+                    }}
+                  >
+                    {timeLabel(from, to)}
+                  </button>
+                );
+              })}
             </div>
+            {timeError && timeFrom && timeTo && <p className="text-xs text-rose">{timeError}</p>}
             <div className="flex flex-wrap gap-2">
               {PLACES.map((p) => (
                 <button key={p} type="button" className="chip" aria-pressed={place === p} onClick={() => setPlace(p)}>
@@ -163,7 +171,7 @@ export function NewRequestForm() {
             </h2>
             <SummaryRow icon="atom" label="Тема" value={topicInfo ? `${topicInfo.title} · ${topicInfo.grade} кл.` : "—"} />
             <SummaryRow icon="calendar" label="День" value={date ? dayLabel(date) : "—"} />
-            <SummaryRow icon="clock" label="Время" value={slot ?? "—"} />
+            <SummaryRow icon="clock" label="Время" value={timeFrom && timeTo && !timeError ? timeLabel(timeFrom, timeTo) : "—"} />
             <SummaryRow icon="pin" label="Место" value={place ?? "—"} />
             {error && <Notice tone="error">{error}</Notice>}
             {sent ? (
@@ -204,6 +212,33 @@ export function NewRequestForm() {
         </div>
       </div>
     </div>
+  );
+}
+
+// Те же правила, что на бэкенде (schemas/mentors.py): 7:00–22:00, конец позже начала, не дольше 4 часов
+function checkTime(from: string, to: string): string | null {
+  if (!from || !to) return "Укажи время начала и конца";
+  const min = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  if (min(from) < 7 * 60 || min(to) > 22 * 60) return "Встречи — с 7:00 до 22:00";
+  if (min(to) <= min(from)) return "Конец должен быть позже начала";
+  if (min(to) - min(from) > 4 * 60) return "Встреча не дольше 4 часов";
+  return null;
+}
+
+function TimeInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="flex items-center gap-2 rounded-2xl border border-white/15 bg-black/50 px-3 py-2 font-display font-bold">
+      <span className="text-sm text-ink-2">{label}</span>
+      <input
+        type="time"
+        min="07:00"
+        max="22:00"
+        step={300}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="bg-transparent text-ink outline-none [color-scheme:dark]"
+      />
+    </label>
   );
 }
 

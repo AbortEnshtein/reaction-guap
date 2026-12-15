@@ -31,7 +31,7 @@ def to_out(session: Session, requests: Iterable[MentorRequest]) -> list[MentorRe
     return [
         MentorRequestOut(
             id=r.id, user_id=r.user_id, author=names.get(r.user_id, "—"), topic=r.topic,
-            description=r.description, date=r.date, slot=r.slot, place=r.place, status=r.status,
+            description=r.description, date=r.date, time_from=r.time_from, time_to=r.time_to, place=r.place, status=r.status,
             who_accepted=r.who_accepted, mentor=names.get(r.who_accepted) if r.who_accepted else None,
             reject_reason=r.reject_reason, created_at=r.created_at,
         )
@@ -55,7 +55,7 @@ def list_requests(
     status: Status | None = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> list[MentorRequestOut]:
-    query = select(MentorRequest).order_by(MentorRequest.date, MentorRequest.created_at, MentorRequest.id).limit(limit)
+    query = select(MentorRequest).order_by(MentorRequest.date, MentorRequest.time_from, MentorRequest.id).limit(limit)
     if status is not None:
         query = query.where(MentorRequest.status == status)
     return to_out(session, session.scalars(query))
@@ -67,7 +67,7 @@ def my_requests(user: UniversityUser, session: SessionDep) -> list[MentorRequest
     query = (
         select(MentorRequest)
         .where(or_(MentorRequest.user_id == user.id, MentorRequest.who_accepted == user.id))
-        .order_by(MentorRequest.date, MentorRequest.created_at, MentorRequest.id)
+        .order_by(MentorRequest.date, MentorRequest.time_from, MentorRequest.id)
     )
     return to_out(session, session.scalars(query))
 
