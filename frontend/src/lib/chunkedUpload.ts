@@ -35,7 +35,17 @@ const sleep = (ms: number, signal: AbortSignal) =>
 const retryable = (e: unknown) =>
   e instanceof ApiError && (e.status === 0 || e.status >= 500 || e.status === 408 || e.status === 429);
 
-async function startOrResume(file: File): Promise<UploadInfo> {
+// Вкладка, которая грузит файл, держит замок браузера с ключом-отпечатком (Web Locks API).
+// Вторая вкладка с тем же файлом замок не получит и начнёт СВОЮ загрузку, не трогая чужую:
+// иначе обе докачивали бы один upload_id, и «завершить» у второй падало бы с ошибкой.
+// Без Web Locks (не https и не localhost) — прежнее поведение.
+async function withFileLock<T>(file: File, fn: (owner: boolean) => Promise<T>): Promise<T> {
+  if (typeof navigator === "undefined" || !navigator.locks) return fn(true);
+  return navigator.locks.request(fingerprint(file), { ifAvailable: true }, (lock) => fn(lock !== null));
+}
+
+async function startOrResume(file: File, owner: boolean): Promise<UploadInfo> {
+  if (!owner) return api.createUpload(file); // файл уже грузится в другой вкладке: отдельная загрузка без докачки
   const saved = recall(file);
   if (saved) {
     try {
@@ -51,7 +61,10 @@ async function startOrResume(file: File): Promise<UploadInfo> {
 }
 
 export type UploadEvents = {
-  onProgress: (fraction: number) => void;
+  // sent  — сколько ушло по сети, включая куски «в пути»;
+  // saved — сколько сервер подтвердил (только целые куски). При паузе/обрыве
+  //         куски в пути теряются, и докачка начнётся именно с saved.
+  onProgress: (sent: number, saved: number) => void;
   onResumed?: (alreadyUploaded: number) => void; // доля, которая уже была на сервере
 };
 
@@ -62,11 +75,21 @@ export async function uploadFile(
   { onProgress, onResumed }: UploadEvents,
   outerSignal: AbortSignal,
 ): Promise<string> {
+  return withFileLock(file, (owner) => upload(file, title, { onProgress, onResumed }, outerSignal, owner));
+}
+
+async function upload(
+  file: File,
+  title: string,
+  { onProgress, onResumed }: UploadEvents,
+  outerSignal: AbortSignal,
+  owner: boolean,
+): Promise<string> {
   const stopAll = new AbortController();
   outerSignal.addEventListener("abort", () => stopAll.abort(), { once: true });
   const signal = stopAll.signal;
 
-  const info = await startOrResume(file);
+  const info = await startOrResume(file, owner);
   const { upload_id, chunk_size, total_chunks } = info;
 
   const chunkBytes = (i: number) => Math.min(chunk_size, file.size - i * chunk_size);
@@ -78,7 +101,7 @@ export async function uploadFile(
   const report = () => {
     let sent = doneBytes;
     for (const b of inFlight.values()) sent += b;
-    onProgress(file.size ? sent / file.size : 1);
+    onProgress(file.size ? sent / file.size : 1, file.size ? doneBytes / file.size : 1);
   };
   report();
 
@@ -114,6 +137,6 @@ export async function uploadFile(
   }
 
   const { video_id } = await api.completeUpload(upload_id, title);
-  remember(file, null);
+  if (owner) remember(file, null);
   return video_id;
 }

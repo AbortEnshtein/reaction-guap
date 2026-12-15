@@ -1,5 +1,11 @@
 // Контракт с бэкендом (FastAPI). Фронт ходит на /api/*, Next проксирует в FastAPI.
-// Все эндпоинты требуют cookie "session" (иначе 401).
+// Все эндпоинты, кроме каталога тем, требуют cookie "session" (иначе 401).
+//
+// ── Каталог тем (публичный) ──────────────────────────────────────────────────
+// GET  /catalog  -> 200 CatalogOut   разделы, классы и 85 тем; videos — число одобренных роликов
+// GET  /catalog/topics/{id}/videos?limit=24&offset=0 -> 200 TopicVideosOut, 404 — нет темы, 422 — limit вне 1..100
+// GET  /watch/{video_id}       -> 200 PublicVideo, 404 — нет видео или оно не одобрено
+// GET  /watch/{video_id}/file  -> видео, с поддержкой Range (перемотка); 404 так же
 //
 // ── Загрузка частями ─────────────────────────────────────────────────────────
 // POST /uploads                      JSON {filename, size, content_type}
@@ -13,6 +19,19 @@
 //
 // ── Видео ───────────────────────────────────────────────────────────────────
 // GET  /videos/{video_id}  -> 200 VideoOut   (автор видит только своё)
+// POST /videos/{video_id}/cancel  -> 204     отменить проверку (только автор, только uploaded/processing)
+//      404 — нет видео / чужое   409 — проверка уже завершена
+//
+// ── Модерация (moderator или admin, иначе 403) ───────────────────────────────
+// GET  /moderation/queue                          -> 200 QueueItem[]  (needs_review, старые первыми)
+// GET  /moderation/videos/{id}                    -> 200 ReviewOut    404 — нет видео
+// GET  /moderation/videos/{id}/evidence/{name}    -> image/jpeg       (name вида "123.jpg")
+// GET  /moderation/videos/{id}/original           -> видео, с поддержкой Range (перемотка)
+// POST /moderation/videos/{id}/decision  JSON {approve, reason}
+//   -> 204   409 — решение уже принято (другим модератором)   422 — отклонение без причины
+//
+// ── Служебное (только admin, только при ALLOW_WIPE=true) ────────────────────
+// DELETE /admin/videos     -> 200 WipeResult   403 — не админ или очистка выключена
 
 // ── Пользователи (уже есть в main.py) ───────────────────────────────────────
 // POST /register, POST /login   form: name, password -> UserOut + cookie "session"
@@ -35,7 +54,8 @@ export type VideoStatus =
   | "needs_review" // ждёт модератора
   | "approved"
   | "rejected"
-  | "failed"; // упала обработка
+  | "failed" // упала обработка
+  | "canceled"; // автор отменил проверку
 
 export type VideoOut = {
   id: string;
@@ -45,10 +65,80 @@ export type VideoOut = {
   progress: number | null; // 0..100 внутри текущего шага
   duration_sec: number | null;
   reject_reason: string | null; // только для rejected
+  fail_reason?: string | null; // только для failed: понятная причина сбоя («Обработка прервалась…»)
+  topics?: string[]; // id тем из каталога (GET /catalog); до анализа пусто
   created_at: string;
 };
 
-export const FINAL_STATUSES: VideoStatus[] = ["approved", "rejected", "failed"];
+// Каталог тем: одна тема = один тег. Разделы и классы — разные «срезы» одного списка тем.
+// videos — разных одобренных роликов в разделе/классе: ролик с двумя темами раздела считается один раз
+export type SectionOut = { id: string; glyph: string; title: string; videos?: number }; // glyph — короткий знак: «Ох»
+export type GradeOut = { grade: number; title: string; blocks: string[]; videos?: number };
+export type TopicOut = {
+  id: string;
+  title: string;
+  grade: number; // 8–11
+  block: string; // блок внутри класса: «Углеводороды»
+  course: string[]; // id разделов «Общего курса»
+  exams: string[]; // id разделов «Экзаменов»
+  deep: boolean; // только углублённый уровень
+  oge: string[]; // коды кодификатора ОГЭ; пусто — темы нет в ОГЭ
+  ege: string[];
+  videos: number; // одобренных роликов с этой темой
+};
+export type CatalogOut = { course: SectionOut[]; exams: SectionOut[]; grades: GradeOut[]; topics: TopicOut[] };
+
+// Публичная карточка одобренного ролика: только то, что можно показать кому угодно
+export type PublicVideo = {
+  id: string;
+  title: string;
+  duration_sec: number | null;
+  created_at: string;
+  topics: string[];
+};
+export type TopicVideosOut = { total: number; items: PublicVideo[] };
+
+export type WipeResult = { videos: number; uploads: number };
+
+export type FindingKind = "nsfw" | "profanity";
+export type FindingOut = {
+  id: number;
+  kind: FindingKind;
+  time_sec: number; // nsfw — секунда кадра; profanity — начало сегмента речи
+  label: string; // nsfw — класс nudenet; profanity — найденное слово (нижний регистр, ё→е)
+  score: number;
+  evidence: string | null; // nsfw — "evidence/123.jpg"; profanity — текст сегмента
+};
+
+// Снимок автоматического решения (videos.moderation)
+export type Moderation = {
+  decision: "approve" | "review" | "reject";
+  reasons: string[];
+  rules: Record<string, number>;
+  models: Record<string, string>;
+};
+
+export type QueueItem = {
+  id: string;
+  title: string;
+  duration_sec: number | null;
+  created_at: string;
+  owner_name: string;
+  reasons: string[];
+  topics: string[];
+};
+
+export type ReviewOut = {
+  video: VideoOut;
+  owner_name: string;
+  moderation: Moderation | null;
+  findings: FindingOut[];
+  has_original: boolean; // false — файл удалён (например, видео отклонено)
+  reviewed_by: string | null; // имя модератора, принявшего решение
+  reviewed_at: string | null;
+};
+
+export const FINAL_STATUSES: VideoStatus[] = ["approved", "rejected", "failed", "canceled"];
 
 export class ApiError extends Error {
   constructor(
@@ -108,8 +198,42 @@ export const api = {
   completeUpload: (uploadId: string, title: string) =>
     request<{ video_id: string }>(`/uploads/${uploadId}/complete`, json({ title })),
 
+  getCatalog: (signal?: AbortSignal) => request<CatalogOut>("/catalog", { signal }),
+
+  topicVideos: (topicId: string, offset = 0, limit = 24, signal?: AbortSignal) =>
+    request<TopicVideosOut>(
+      `/catalog/topics/${encodeURIComponent(topicId)}/videos?limit=${limit}&offset=${offset}`,
+      { signal },
+    ),
+
+  watch: (videoId: string, signal?: AbortSignal) => request<PublicVideo>(`/watch/${videoId}`, { signal }),
+
   getVideo: (videoId: string, signal?: AbortSignal) => request<VideoOut>(`/videos/${videoId}`, { signal }),
+  cancelVideo: (videoId: string) => request<void>(`/videos/${videoId}/cancel`, { method: "POST" }),
+
+  wipeVideos: () => request<WipeResult>("/admin/videos", { method: "DELETE" }),
+
+  moderationQueue: (signal?: AbortSignal) => request<QueueItem[]>("/moderation/queue", { signal }),
+  getReview: (videoId: string, signal?: AbortSignal) =>
+    request<ReviewOut>(`/moderation/videos/${videoId}`, { signal }),
+  decideVideo: (videoId: string, approve: boolean, reason: string | null) =>
+    request<void>(`/moderation/videos/${videoId}/decision`, json({ approve, reason })),
 };
+
+// Файлы для модератора отдаются по прямым ссылкам: их открывает сам браузер (<img>, <video>),
+// cookie "session" уходит автоматически, а Range-запросы для перемотки <video> делает сам.
+export const evidenceUrl = (videoId: string, evidence: string) =>
+  `/api/moderation/videos/${videoId}/evidence/${evidence.split("/").pop()}`;
+export const watchFileUrl = (videoId: string) => `/api/watch/${videoId}/file`;
+export const originalUrl = (videoId: string) => `/api/moderation/videos/${videoId}/original`;
+
+export function formatTime(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
 
 // Кусок отправляем через XMLHttpRequest: fetch() не умеет показывать прогресс отправки.
 export function putChunk(

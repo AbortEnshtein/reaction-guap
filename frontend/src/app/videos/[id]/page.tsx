@@ -1,13 +1,16 @@
 import { Suspense } from "react";
 import { VideoStatusCard } from "@/components/VideoStatusCard";
+import { Sidebar, WithSidebar } from "@/components/layout/SideNav";
+import { Loading } from "@/components/ui/Loading";
+import { VIDEO_NAV } from "@/lib/nav";
 
 export default function VideoPage() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-12">
+    <WithSidebar aside={<Sidebar title="Видео" items={VIDEO_NAV} />}>
       {/* id из URL известен только во время запроса — нужен Suspense (требование cacheComponents) */}
-      <Suspense fallback={<p className="text-zinc-500">Загрузка…</p>}>
+      <Suspense fallback={<Loading />}>
         <VideoStatusCard />
       </Suspense>
-    </main>
+    </WithSidebar>
   );
 }
