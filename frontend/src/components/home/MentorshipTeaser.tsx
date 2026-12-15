@@ -2,18 +2,20 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { SLOTS, today } from "@/lib/mentorship";
+import { SLOTS, parseDay } from "@/lib/mentorship";
+import { useTodayIso } from "@/lib/useTodayIso";
 import { Calendar, SlotPicker } from "../mentorship/Calendar";
 import { NearestMeeting } from "../mentorship/NearestMeeting";
 
 // Блок «Менторство» на главной: календарь текущего месяца, время и ближайшая встреча.
 // Выбор здесь — подсказка; сама заявка оформляется на /mentorship/new.
 export function MentorshipTeaser() {
-  const now = today();
+  const todayIso = useTodayIso();
+  const now = todayIso ? parseDay(todayIso) : null;
   const [day, setDay] = useState<number | null>(null);
   const [slot, setSlot] = useState<string | null>(SLOTS[0]);
   // «17 декабря» — родительный падеж месяца даёт сам toLocaleDateString, когда есть число
-  const dayText = day
+  const dayText = day && now
     ? new Date(now.getFullYear(), now.getMonth(), day).toLocaleDateString("ru-RU", { day: "numeric", month: "long" })
     : null;
 
@@ -32,14 +34,18 @@ export function MentorshipTeaser() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,380px)_auto_minmax(0,1fr)]">
         <div className="relative">
           <Step n={1} className="absolute -top-2 -left-2 z-10" />
-          <Calendar
-            year={now.getFullYear()}
-            month={now.getMonth()}
-            today={now.getDate()}
-            states={{}}
-            selected={day}
-            onSelect={setDay}
-          />
+          {now ? (
+            <Calendar
+              year={now.getFullYear()}
+              month={now.getMonth()}
+              today={now.getDate()}
+              states={{}}
+              selected={day}
+              onSelect={setDay}
+            />
+          ) : (
+            <div className="aspect-[7/8] rounded-3xl border border-neon/50 bg-[#0f1d26]/90" />
+          )}
         </div>
 
         <div className="flex flex-col gap-3">

@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ApiError, api } from "@/lib/api";
 import { useCatalog } from "@/lib/catalog";
-import { PLACES, SLOTS, dayLabel, isoDay, today } from "@/lib/mentorship";
+import { PLACES, SLOTS, dayLabel, isoDay, parseDay } from "@/lib/mentorship";
+import { useTodayIso } from "@/lib/useTodayIso";
 import { Card } from "../ui/Card";
 import { Icon, type IconName } from "../ui/Icon";
-import { Notice } from "../ui/Loading";
+import { Loading, Notice } from "../ui/Loading";
 import { Planet } from "../ui/Planet";
 import { Steps } from "../ui/Steps";
 import { Calendar } from "./Calendar";
@@ -17,7 +18,7 @@ const MONTHS_AHEAD = 2; // заявку можно оставить на тек�
 // Новая заявка на менторство: тема из каталога химии, день, время и место → POST /mentors/requests
 export function NewRequestForm() {
   const { data: catalog } = useCatalog();
-  const now = today();
+  const todayIso = useTodayIso();
 
   const [section, setSection] = useState("general");
   const [topic, setTopic] = useState<string | null>(null);
@@ -37,6 +38,8 @@ export function NewRequestForm() {
   const topicId = topic ?? topics[0]?.id ?? null;
   const topicInfo = catalog?.topics.find((t) => t.id === topicId);
 
+  if (!todayIso) return <Loading />;
+  const now = parseDay(todayIso);
   const view = new Date(now.getFullYear(), now.getMonth() + shift, 1);
   const selectedDay = date && date.startsWith(isoDay(view).slice(0, 8)) ? Number(date.slice(8)) : null;
 
