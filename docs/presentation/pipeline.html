@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Конвейер модерации</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>Конвейер <span>проверки видео</span></h1>
+<p class="sub">Цепочка задач Celery: каждый шаг пишет прогресс, автор видит его на странице статуса</p>
+
+<svg class="wires" viewBox="0 0 1920 1080">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#5ccbef"/>
+    </marker>
+    <marker id="al" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#d8e43a"/>
+    </marker>
+    <marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#f5a54a"/>
+    </marker>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#ff6b8a"/>
+    </marker>
+  </defs>
+  <!-- ряд 1 -->
+  <path class="wire" d="M450 330 L496 330" marker-end="url(#a)"/>
+  <path class="wire" d="M860 330 L906 330" marker-end="url(#a)"/>
+  <path class="wire" d="M1270 330 L1316 330" marker-end="url(#a)"/>
+  <!-- переход на ряд 2 -->
+  <path class="wire" d="M1500 420 L1500 470 Q1500 490 1480 490 L290 490 Q270 490 270 510 L270 546" marker-end="url(#a)"/>
+  <!-- ряд 2 -->
+  <path class="wire" d="M450 640 L496 640" marker-end="url(#a)"/>
+  <path class="wire" d="M860 640 L906 640" marker-end="url(#a)"/>
+  <path class="wire" d="M1270 640 L1326 640" marker-end="url(#a)"/>
+  <!-- исходы -->
+  <path class="wire lime" d="M1480 730 C1480 790 1135 780 1135 846" marker-end="url(#al)"/>
+  <path class="wire amber" d="M1520 730 C1520 790 1435 790 1435 846" marker-end="url(#aa)"/>
+  <path class="wire rose" d="M1560 730 C1560 790 1735 780 1735 846" marker-end="url(#ar)"/>
+  <text class="wlabel" x="1160" y="828">чисто</text>
+  <text class="wlabel" x="1460" y="828">сомнительно</text>
+  <text class="wlabel" x="1760" y="828">нарушение</text>
+</svg>
+
+<!-- ряд 1 -->
+<div class="box" style="left:90px;top:240px;width:360px;height:180px">
+  <div class="num">1</div>
+  <div class="t">Загрузка</div>
+  <div class="d">по частям, с продолжением<br>после обрыва</div>
+</div>
+<div class="box" style="left:500px;top:240px;width:360px;height:180px">
+  <div class="num">2</div>
+  <div class="t">Дубликат?</div>
+  <div class="d">хеш SHA-256 — повтор<br>не проверяется заново</div>
+</div>
+<div class="box" style="left:910px;top:240px;width:360px;height:180px">
+  <div class="num">3</div>
+  <div class="t">Кадры</div>
+  <div class="d">FFmpeg вырезает кадры<br>с шагом по времени</div>
+</div>
+<div class="box" style="left:1320px;top:240px;width:360px;height:180px">
+  <div class="num">4</div>
+  <div class="t">Проверка кадров</div>
+  <div class="d">NudeNet ищет<br>недопустимый контент</div>
+</div>
+
+<!-- ряд 2 -->
+<div class="box" style="left:90px;top:550px;width:360px;height:180px">
+  <div class="num">5</div>
+  <div class="t">Аудио</div>
+  <div class="d">FFmpeg извлекает<br>звуковую дорожку</div>
+</div>
+<div class="box" style="left:500px;top:550px;width:360px;height:180px">
+  <div class="num">6</div>
+  <div class="t">Речь в текст</div>
+  <div class="d">Whisper, отдельная<br>очередь <span style="color:var(--violet)">ml_long</span></div>
+</div>
+<div class="box" style="left:910px;top:550px;width:360px;height:180px">
+  <div class="num">7</div>
+  <div class="t">Анализ текста</div>
+  <div class="d">ненормативная лексика,<br>темы по ФРП (e5)</div>
+</div>
+<div class="box" style="left:1330px;top:550px;width:380px;height:180px;border-color:rgb(216 228 58 / 0.8)">
+  <div class="num" style="background:var(--lime);box-shadow:0 0 16px rgb(216 228 58 / 0.6)">8</div>
+  <div class="t">Решение</div>
+  <div class="d">правила по находкам<br>кадров и текста</div>
+</div>
+
+<!-- исходы -->
+<div class="box lime" style="left:1000px;top:850px;width:270px;height:130px;padding:18px 24px">
+  <div class="k">approve</div>
+  <div class="t" style="font-size:22px">Опубликовано</div>
+</div>
+<div class="box amber" style="left:1300px;top:850px;width:270px;height:130px;padding:18px 24px">
+  <div class="k">review</div>
+  <div class="t" style="font-size:22px">Модератору</div>
+</div>
+<div class="box rose" style="left:1600px;top:850px;width:270px;height:130px;padding:18px 24px">
+  <div class="k">reject</div>
+  <div class="t" style="font-size:22px">Отказ</div>
+</div>
+
+<div class="foot" style="right:auto;width:900px;bottom:70px;flex-direction:column;gap:14px">
+  <div><b>Отмена</b> — автор может остановить проверку на любом шаге</div>
+  <div><b>Надёжность</b> — при остановке сервера шаг вернётся в очередь</div>
+  <div><b>Уборщик</b> — зависшие проверки снимаются по расписанию</div>
+</div>
+</body>
+</html>

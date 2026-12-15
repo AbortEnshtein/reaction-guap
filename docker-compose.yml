@@ -1,10 +1,68 @@
+# Имя проекта Compose фиксировано и не зависит от имени папки
+name: reaction-guap
+
 services:
   redis:
     image: redis:7
-    container_name: fastapi-trainer-redis
+    container_name: reaction-guap-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redisdata:/data
+
+  worker-ml-long:
+    image: reaction-guap-asr
+    build:
+      context: ./app
+      args:
+        UV_SYNC_ARGS: --extra asr
+    mem_limit: 2g
+    env_file: .env
+    command: celery -A fastapi_trainer.celery_app worker -Q ml_long -c 1 -n ml_long@%h -E --loglevel=info
+    environment:
+      NSFW_BACKEND: ${NSFW_BACKEND:-nudenet}
+      ASR_BACKEND: ${ASR_BACKEND:-whisper}
+      DATABASE_URL: postgresql+psycopg://${db_user}:${db_password}@db:5432/${db_name}
+      REDIS_URL: redis://redis:6379/0
+      REMAP_SIGTERM: SIGQUIT
+    volumes:
+      - models:/models
+      - ./app:/app
+      - media:/media
+    stop_grace_period: 30s
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  worker-ml:
+    image: reaction-guap-ml
+    build:
+      context: ./app
+      args:
+        UV_SYNC_ARGS: --extra nsfw --extra topics
+    env_file: .env
+    mem_limit: 2g
+    command: celery -A fastapi_trainer.celery_app worker -Q ml -c 1 -n ml@%h -E --loglevel=info
+    environment:
+      NSFW_BACKEND: ${NSFW_BACKEND:-nudenet}
+      DATABASE_URL: postgresql+psycopg://${db_user}:${db_password}@db:5432/${db_name}
+      REDIS_URL: redis://redis:6379/0
+      REMAP_SIGTERM: SIGQUIT
+    volumes:
+      - ./app:/app
+      - media:/media
+      - models:/models
+    stop_grace_period: 30s
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
 
   worker-emails:
-    build: ./app
+    image: reaction-guap-app
+    pull_policy: never
     env_file: .env
     command: celery -A fastapi_trainer.celery_app worker -Q emails -c 2 -E --loglevel=info
     environment:
@@ -12,14 +70,15 @@ services:
       REDIS_URL: redis://redis:6379/0
     volumes:
       - ./app:/app
-    stop_grace_period: 60s
+    stop_grace_period: 30s
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_started
   worker-reports:
-    build: ./app
+    image: reaction-guap-app
+    pull_policy: never
     env_file: .env
     command: celery -A fastapi_trainer.celery_app worker -Q reports,celery -c 8 -E --loglevel=info
     environment:
@@ -27,14 +86,15 @@ services:
       REDIS_URL: redis://redis:6379/0
     volumes:
       - ./app:/app
-    stop_grace_period: 60s
+    stop_grace_period: 30s
     depends_on:
       db:
         condition: service_healthy
       redis:
         condition: service_started
   beat:
-    build: ./app
+    image: reaction-guap-app
+    pull_policy: never
     env_file: .env
     command: celery -A fastapi_trainer.celery_app beat --loglevel=info -s /tmp/celerybeat-schedule
     environment:
@@ -48,7 +108,8 @@ services:
       redis:
         condition: service_started
   flower:
-    build: ./app
+    image: reaction-guap-app
+    pull_policy: never
     env_file: .env
     ports:
       - "5555:5555"
@@ -65,8 +126,9 @@ services:
         condition: service_started
   app:
     env_file: .env
-    build: ./app
-    container_name: fastapi-trainer-app
+    build:
+      context: ./app
+    container_name: reaction-guap-app
     ports:
       # 8000 на хосте занят, поэтому снаружи 8001
       - "8001:8000"
@@ -74,9 +136,8 @@ services:
       DATABASE_URL: postgresql+psycopg://${db_user}:${db_password}@db:5432/${db_name}
       REDIS_URL: redis://redis:6379/0
     volumes:
-      # Папка проекта примонтирована в контейнер — правки подхватываются на лету.
-      # venv лежит в /opt/venv внутри образа, поэтому локальный .venv не мешает.
       - ./app:/app
+      - media:/media
     depends_on:
       db:
         condition: service_healthy
@@ -89,7 +150,7 @@ services:
       args:
         # Next проксирует /api/* сюда; адрес зашивается при сборке образа
         BACKEND_URL: http://app:8000
-    container_name: fastapi-trainer-frontend
+    container_name: reaction-guap-frontend
     ports:
       - "3000:3000"
     depends_on:
@@ -97,7 +158,7 @@ services:
 
   db:
     image: postgres:17
-    container_name: fastapi-trainer-db
+    container_name: reaction-guap-db
     environment:
       POSTGRES_USER: ${db_user}
       POSTGRES_PASSWORD: ${db_password}
@@ -115,3 +176,6 @@ services:
 
 volumes:
   pgdata:
+  models:
+  media:
+  redisdata:

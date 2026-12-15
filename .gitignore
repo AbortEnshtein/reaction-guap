@@ -1,13 +1,22 @@
-# Python-generated files
+# Python
 __pycache__/
 *.py[oc]
 build/
 dist/
 wheels/
 *.egg-info
-
-# Virtual environments
 .venv
+.pytest_cache/
+.ruff_cache/
+
+# Секреты: настоящий .env не коммитим, шаблон — .env.example
 .env
+.env.*
+!.env.example
+
+# Редактор
 .vscode
-uv.lock
+
+# Тяжёлые справочные файлы и тестовые ролики в корне (ФРП, кодификаторы, примеры видео)
+/*.pdf
+/*.mp4
