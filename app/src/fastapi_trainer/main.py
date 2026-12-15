@@ -1,24 +1,34 @@
+import os
 import secrets
+import uuid
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import Cookie, FastAPI, Form, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
 from fastapi_trainer.celery_app import celery_app
+from fastapi_trainer.config import settings
 from fastapi_trainer.db import SessionDep, engine
 from fastapi_trainer.deps import CurrentUser, ModeratorUser
+from fastapi_trainer.media import ProbeError, probe
+from fastapi_trainer.models import Video
+from fastapi_trainer.models.upload import UploadChunk
 from fastapi_trainer.models.user import User, UserCoockie
+from fastapi_trainer.routers import admin, catalog, moderation, uploads, video, watch
+from fastapi_trainer.routers.uploads import discard_upload, get_own_upload
 from fastapi_trainer.schemas.progress import TaskProgress, TaskStatusOut
+from fastapi_trainer.schemas.upload import UploadComplete, UploadCompleted
 from fastapi_trainer.schemas.user import UserOut
 from fastapi_trainer.security import (
     check_hash_password,
     hash_password,
     hash_token,
 )
+from fastapi_trainer.storage import original_path, upload_path
 from fastapi_trainer.tasks import (
     send_welcome_email,
 )
@@ -29,10 +39,13 @@ async def lifespan(app: FastAPI):
     yield
     engine.dispose()   
 
-# main.py
-from fastapi import FastAPI
-
 app = FastAPI(lifespan=lifespan)
+app.include_router(uploads.router)
+app.include_router(video.router)
+app.include_router(admin.router)
+app.include_router(moderation.router)
+app.include_router(catalog.router)
+app.include_router(watch.router)
 
 app.add_middleware(
     CORSMiddleware,
