@@ -1,12 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/api";
 import { nextFromLocation } from "@/lib/returnTo";
 import { useAuth } from "../AuthProvider";
 import { Icon, type IconName } from "../ui/Icon";
 import { AuthLink } from "./AuthLink";
+
+const noSubscribe = () => () => {};
 
 // Форма входа/регистрации. Бэкенд принимает имя и пароль (POST /login, /register).
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
@@ -19,6 +21,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const register = mode === "register";
+  // ?expired=1 ставит AuthProvider, когда сессия кончилась. Читаем адрес только в браузере
+  // (на сервере — false), чтобы не тянуть useSearchParams и Suspense в страницу входа.
+  const expired = useSyncExternalStore(
+    noSubscribe,
+    () => new URLSearchParams(window.location.search).has("expired"),
+    () => false,
+  );
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -43,6 +52,11 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       <h2 className="font-display text-3xl font-bold [text-shadow:0_0_12px_rgb(92_203_239/0.5)]">
         {register ? "Новый аккаунт" : "Вход в аккаунт"}
       </h2>
+      {expired && !register && (
+        <p className="rounded-2xl border border-amber/50 bg-amber/10 px-4 py-2.5 text-sm text-amber">
+          Сессия истекла — войдите снова, и мы вернём вас на ту же страницу.
+        </p>
+      )}
       {!register && <p className="text-ink-2">Войди, чтобы загружать лекции и следить за их проверкой</p>}
 
       <Field icon="user">

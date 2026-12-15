@@ -188,6 +188,14 @@ function errorText(status: number, body: string): string {
   return `Ошибка сервера (HTTP ${status})`;
 }
 
+// Сессия кончилась (401 на обычный запрос) → AuthProvider сбросит пользователя и откроет вход.
+// /me, /login, /register, /logout сами отвечают за «не вошёл» — на них не реагируем.
+let onUnauthorized: (() => void) | null = null;
+export function setUnauthorizedHandler(fn: (() => void) | null) {
+  onUnauthorized = fn;
+}
+const AUTH_PATHS = new Set(["/me", "/login", "/register", "/logout"]);
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res: Response;
   try {
@@ -196,6 +204,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     if (e instanceof DOMException && e.name === "AbortError") throw e;
     throw new ApiError(0, "Сервер недоступен");
   }
+  if (res.status === 401 && !AUTH_PATHS.has(path)) onUnauthorized?.();
   if (!res.ok) throw new ApiError(res.status, errorText(res.status, await res.text()));
   return res.status === 204 ? (undefined as T) : res.json();
 }
