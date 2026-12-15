@@ -7,7 +7,7 @@ from fastapi import Cookie, FastAPI, Form, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
-
+from fastapi_trainer.mentors import handlers
 from fastapi_trainer.celery_app import celery_app
 from fastapi_trainer.db import SessionDep, engine
 from fastapi_trainer.deps import CurrentUser, ModeratorUser
@@ -33,7 +33,7 @@ async def lifespan(app: FastAPI):
 from fastapi import FastAPI
 
 app = FastAPI(lifespan=lifespan)
-
+app.include_router(handlers.router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://127.0.0.1:5500"],  # адрес Live Server
