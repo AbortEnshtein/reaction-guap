@@ -1,26 +1,298 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ── Дизайн-система «Реакция» (макет в Figma) ───────────────────────────────
+   Тёмная «космическая» тема — единственная: макет светлой версии не предусматривает. */
+
+/* Шрифт заголовков страниц из макета (MefesticoLight) не из Google Fonts.
+   Положите файл в public/fonts/MefesticoLight.woff2 — подхватится сам;
+   пока его нет, работает запасной вариант (тонкий Unbounded). */
+@font-face {
+  font-family: "Mefestico";
+  src:
+    local("MefesticoLight"),
+    url("/fonts/MefesticoLight.woff2") format("woff2");
+  font-display: swap;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-unbounded), var(--font-inter), sans-serif;
+  --font-title: "Mefestico", var(--font-unbounded), sans-serif;
+  --font-digits: var(--font-kelly), var(--font-unbounded), monospace;
+
+  --color-space-950: #050b0f;
+  --color-space-900: #07131a;
+  --color-space-800: #0b1820;
+  --color-space-700: #10202a;
+  --color-space-600: #1a3441;
+
+  --color-neon: #5ccbef; /* основной акцент: рамки, ссылки, свечение */
+  --color-lime: #d8e43a; /* второй акцент: «готово», активное, теги */
+  --color-rose: #ff6b8a; /* ошибки, отказ */
+  --color-amber: #f5a54a; /* предупреждение */
+  --color-violet: #a98bf0;
+
+  --color-ink: #eaf6fa; /* основной текст */
+  --color-ink-2: #c9dce3; /* второстепенный */
+  --color-mute: #7e97a1; /* подсказки, плейсхолдеры */
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-space-800);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+@layer components {
+  /* Карточка-панель: градиент, голубая рамка, мягкое свечение */
+  .panel {
+    border: 1.5px solid color-mix(in srgb, var(--color-neon) 45%, transparent);
+    border-radius: 28px;
+    background-image: linear-gradient(166deg, #10202a 11%, #1a3441 89%);
+    box-shadow:
+      0 14px 40px rgb(0 0 0 / 0.35),
+      0 0 22px color-mix(in srgb, var(--color-neon) 18%, transparent);
+  }
+  .panel-lime {
+    border-color: color-mix(in srgb, var(--color-lime) 75%, transparent);
+    box-shadow:
+      0 14px 40px rgb(0 0 0 / 0.35),
+      0 0 22px color-mix(in srgb, var(--color-lime) 22%, transparent);
+  }
+  .panel-dashed {
+    border: 1.5px dashed color-mix(in srgb, var(--color-lime) 75%, transparent);
+    border-radius: 28px;
+    background: rgb(7 19 26 / 0.82);
+  }
+  /* Тёмная плашка сайдбара */
+  .panel-dark {
+    border: 1px solid rgb(255 255 255 / 0.08);
+    border-radius: 22px;
+    background: rgb(7 19 26 / 0.78);
+    backdrop-filter: blur(8px);
+  }
+  /* Заголовок-«таблетка» над блоком: «Разделы», «Открытые заявки» */
+  .heading-pill {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    background: rgb(5 11 15 / 0.85);
+    padding: 0.5rem 1.1rem;
+    font-family: var(--font-display);
+    font-weight: 700;
+    box-shadow: 0 0 18px rgb(0 0 0 / 0.4);
+  }
+
+  /* Поле ввода */
+  .field {
+    width: 100%;
+    border: 1px solid color-mix(in srgb, var(--color-neon) 35%, transparent);
+    border-radius: 16px;
+    background: rgb(2 10 14 / 0.72);
+    padding: 0.85rem 1.1rem;
+    color: var(--color-ink);
+    outline: none;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+  .field::placeholder {
+    color: var(--color-mute);
+  }
+  .field:focus {
+    border-color: var(--color-neon);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-neon) 20%, transparent);
+  }
+  .field:disabled {
+    opacity: 0.55;
+  }
+
+  /* Кнопки */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    white-space: nowrap;
+    transition:
+      background-color 0.15s,
+      box-shadow 0.15s,
+      opacity 0.15s,
+      transform 0.1s;
+    cursor: pointer;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .btn:focus-visible {
+    outline: 2px solid var(--color-neon);
+    outline-offset: 3px;
+  }
+  /* Главное действие: светящийся контур, капс («ВОЙТИ», «ОТПРАВИТЬ») */
+  .btn-neon {
+    min-height: 3.25rem;
+    padding: 0 1.75rem;
+    border: 2px solid var(--color-neon);
+    background: rgb(19 33 44 / 0.9);
+    color: var(--color-neon);
+    font-size: 0.9rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-shadow: 0 0 8px color-mix(in srgb, var(--color-neon) 80%, transparent);
+    box-shadow:
+      0 0 3px color-mix(in srgb, var(--color-neon) 30%, transparent),
+      0 0 16px color-mix(in srgb, var(--color-neon) 55%, transparent);
+  }
+  .btn-neon:hover:not(:disabled) {
+    background: rgb(28 52 66 / 0.95);
+  }
+  /* Второстепенная: тёмная таблетка с белым текстом («← Главное меню», «Отмена») */
+  .btn-ghost {
+    min-height: 2.6rem;
+    padding: 0 1.15rem;
+    border: 1.5px solid color-mix(in srgb, var(--color-neon) 60%, transparent);
+    background: rgb(7 19 26 / 0.8);
+    color: white;
+    font-size: 0.85rem;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: rgb(20 40 52 / 0.9);
+  }
+  /* Залитые акцентные («Создать заявку →», «Смотреть заявки →») */
+  .btn-lime {
+    min-height: 2.6rem;
+    padding: 0 1.25rem;
+    background: var(--color-lime);
+    color: #0b1820;
+    font-size: 0.85rem;
+    box-shadow: 0 0 16px color-mix(in srgb, var(--color-lime) 45%, transparent);
+  }
+  .btn-sky {
+    min-height: 2.6rem;
+    padding: 0 1.25rem;
+    background: var(--color-neon);
+    color: #0b1820;
+    font-size: 0.85rem;
+    box-shadow: 0 0 16px color-mix(in srgb, var(--color-neon) 45%, transparent);
+  }
+  .btn-danger {
+    min-height: 2.6rem;
+    padding: 0 1.25rem;
+    border: 1.5px solid var(--color-rose);
+    background: color-mix(in srgb, var(--color-rose) 14%, transparent);
+    color: var(--color-rose);
+    font-size: 0.85rem;
+  }
+
+  /* Фильтр-чипы («Все даты», «Сегодня»…) */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    background: rgb(7 19 26 / 0.7);
+    padding: 0.45rem 0.95rem;
+    font-size: 0.85rem;
+    color: var(--color-ink-2);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s;
+  }
+  .chip:hover {
+    background: rgb(20 40 52 / 0.9);
+  }
+  .chip[aria-pressed="true"] {
+    border-color: transparent;
+    background: var(--color-neon);
+    color: #0b1820;
+    font-weight: 600;
+  }
+
+  /* Тег темы: #ТЭД, «9 класс» */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 7px;
+    border: 1px solid color-mix(in srgb, var(--color-lime) 70%, transparent);
+    background: color-mix(in srgb, var(--color-lime) 10%, transparent);
+    padding: 0.1rem 0.45rem;
+    font-size: 0.75rem;
+    color: var(--color-lime);
+    white-space: nowrap;
+  }
+  .tag-violet {
+    border-color: color-mix(in srgb, var(--color-violet) 70%, transparent);
+    background: color-mix(in srgb, var(--color-violet) 12%, transparent);
+    color: #d6c8ff;
+  }
+  .tag-sky {
+    border-color: color-mix(in srgb, var(--color-neon) 70%, transparent);
+    background: color-mix(in srgb, var(--color-neon) 10%, transparent);
+    color: var(--color-neon);
+  }
+  .tag-rose {
+    border-color: color-mix(in srgb, var(--color-rose) 70%, transparent);
+    background: color-mix(in srgb, var(--color-rose) 10%, transparent);
+    color: var(--color-rose);
+  }
+
+  /* Ссылка в тексте */
+  .link {
+    color: var(--color-neon);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .link:hover {
+    color: white;
+  }
+
+  /* Заголовок страницы в шапке (шрифт MefesticoLight со свечением) */
+  .page-title {
+    font-family: var(--font-title);
+    font-weight: 300;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: white;
+    text-shadow:
+      0 0 10px rgb(255 255 255 / 0.85),
+      0 0 22px color-mix(in srgb, var(--color-neon) 40%, transparent);
+  }
+
+  /* Неоновая подпись к планете в главном меню */
+  .planet-label {
+    border-radius: 8px;
+    background: rgb(0 0 0 / 0.7);
+    padding: 0.15rem 0.6rem;
+    font-family: var(--font-title);
+    font-weight: 300;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: white;
+    text-shadow: 0 0 4px rgb(255 255 255 / 0.9);
+    white-space: nowrap;
+  }
+}
+
+/* Колба в главном меню плавно «парит» */
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3%);
+  }
 }
