@@ -13,14 +13,35 @@ dependencies = [
     "celery[redis]>=5.7.0",
     "fastapi[standard]>=0.162.0",
     "flower>=2.2.0",
+    "huggingface-hub>=2.6.0",
+    "onnxruntime>=1.32.0",
     "psycopg[binary]>=3.3.8",
     "pwdlib[argon2]>=0.3.1",
     "pydantic-settings>=2.16.2",
     "sqlalchemy[asyncio]>=2.1.6",
+    "tokenizers>=0.23.3",
 ]
 
 [project.scripts]
 fastapi-trainer = "fastapi_trainer:main"
+
+[project.optional-dependencies]
+nsfw = [
+    "nudenet>=3.4.2",
+]
+asr = [
+    "faster-whisper>=1.2.1",
+]
+gpu = [
+    "nvidia-cublas-cu12>=12.9.3.13",
+    "nvidia-cudnn-cu12>=9,<10",
+]
+topics = [
+    "huggingface-hub>=2.6.0",
+    "numpy>=2.5.5",
+    "onnxruntime>=1.32.0",
+    "tokenizers>=0.23.3",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
@@ -33,3 +54,11 @@ target-version = "py314"
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
