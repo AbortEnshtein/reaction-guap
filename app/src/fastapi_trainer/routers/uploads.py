@@ -13,7 +13,7 @@ from starlette.requests import ClientDisconnect
 
 from fastapi_trainer.config import settings
 from fastapi_trainer.db import SessionDep
-from fastapi_trainer.deps import CurrentUser
+from fastapi_trainer.deps import CurrentUser, UniversityUser
 from fastapi_trainer.media import ProbeError, probe
 from fastapi_trainer.models import Upload, UploadChunk, User, Video
 from fastapi_trainer.schemas.upload import (
@@ -63,9 +63,8 @@ def to_info(session: Session, upload: Upload) -> UploadInfo:
 
 @router.post("", status_code=201)
 def create_upload(
-    body: UploadCreate, user: CurrentUser, session: SessionDep
+    body: UploadCreate, user: UniversityUser, session: SessionDep  # загружать лекции — только с почтой вуза
 ) -> UploadInfo:
-    print(body)
     if body.size > settings.max_upload_bytes:
         raise HTTPException(
             413, f"Файл больше {settings.max_upload_bytes // 1024**3} ГБ"
@@ -99,7 +98,7 @@ def get_upload(
 def complete_upload(
     upload_id: uuid.UUID,
     body: UploadComplete,
-    user: CurrentUser,
+    user: UniversityUser,
     session: SessionDep,
 ) -> UploadCompleted:
     upload = get_own_upload(session, upload_id, user)

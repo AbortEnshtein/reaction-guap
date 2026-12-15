@@ -21,7 +21,7 @@ function untilText(iso: string): string {
 export function NearestMeeting() {
   const { user } = useAuth();
   const { data: catalog } = useCatalog();
-  const allowed = !!user && (user.is_university || user.role === "admin");
+  const allowed = !!user && (user.is_university || user.role !== "user");
   const [next, setNext] = useState<MentorRequestOut | null | undefined>(undefined);
 
   useEffect(() => {
@@ -41,7 +41,7 @@ export function NearestMeeting() {
         <Icon name="calendar" className="size-5 text-lime" /> Твоя ближайшая встреча
       </h3>
       {!allowed ? (
-        <p className="text-sm text-ink-2">Войдите с почтой ГУАП, чтобы оставлять заявки и видеть свои встречи.</p>
+        <p className="text-sm text-ink-2">Войдите с почтой ГУАП (@st.guap.ru), чтобы оставлять заявки и видеть свои встречи.</p>
       ) : next === undefined ? (
         <p className="text-sm text-mute">Загружаем…</p>
       ) : next === null ? (

@@ -17,8 +17,8 @@ export function AuthScreen({ children, sideTitle }: { children: React.ReactNode;
   );
 }
 
-// ИДЕЯ ИЗ МАКЕТА: тип аккаунта по почте (@st.guap.ru — студент, иначе гость).
-// Сейчас бэкенд регистрирует по имени и паролю, поэтому блок только рассказывает о планах.
+// Тип аккаунта по почте: @st.guap.ru (и @guap.ru у сотрудников) — студент ГУАП, иначе гость.
+// Проверяет бэкенд (is_university в /me); подтверждения почты письмом пока нет.
 function AccountTypes({ title }: { title: string }) {
   return (
     <section className="flex flex-col gap-5">
@@ -29,9 +29,9 @@ function AccountTypes({ title }: { title: string }) {
         hint="почта @st.guap.ru"
         tone="sky"
         perks={[
-          ["Видео и материалы", true],
-          ["Менторство: запись на день и время", true],
-          ["Заявки", true],
+          ["Видео и каталог тем", true],
+          ["Загрузка лекций", true],
+          ["Менторство: заявки и отклики", true],
         ]}
       />
       <AccountCard
@@ -40,12 +40,12 @@ function AccountTypes({ title }: { title: string }) {
         hint="любая почта"
         tone="lime"
         perks={[
-          ["Видео и материалы", true],
+          ["Видео и каталог тем", true],
+          ["Загрузка лекций", false],
           ["Менторство", false],
-          ["Часть функций недоступна", false],
         ]}
       />
-      <p className="text-xs text-mute">Скоро: тип аккаунта будет определяться по почте. Пока вход — по имени и паролю.</p>
+      <p className="text-xs text-mute">Тип аккаунта определяется по почте, указанной при регистрации. Сотрудники вуза с почтой @guap.ru — тоже с полным доступом.</p>
     </section>
   );
 }

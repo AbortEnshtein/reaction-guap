@@ -33,3 +33,12 @@ def require_role(*roles: UserRole):
 ModeratorUser = Annotated[User, Depends(require_role(UserRole.moderator, UserRole.admin))]
 AdminUser = Annotated[User, Depends(require_role(UserRole.admin))]
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+def require_university(user: CurrentUser) -> User:
+    """Почта вуза (студенты @st.guap.ru, сотрудники @guap.ru) или персонал сайта."""
+    if not (user.is_university or user.role in (UserRole.moderator, UserRole.admin)):
+        raise HTTPException(403, "Доступно только с почтой ГУАП (@st.guap.ru или @guap.ru)")
+    return user
+
+
+UniversityUser = Annotated[User, Depends(require_university)]

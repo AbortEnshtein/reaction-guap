@@ -40,13 +40,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       <h2 className="font-display text-3xl font-bold [text-shadow:0_0_12px_rgb(92_203_239/0.5)]">
         {register ? "Новый аккаунт" : "Вход в аккаунт"}
       </h2>
-      {!register && <p className="text-ink-2">Войди, чтобы загружать ролики и следить за их проверкой</p>}
+      {!register && <p className="text-ink-2">Войди, чтобы загружать лекции и следить за их проверкой</p>}
 
       <Field icon="user">
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="имя или ник"
+          placeholder="почта, например ivanov@st.guap.ru"
           autoComplete="username"
           maxLength={50}
           required

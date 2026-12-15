@@ -1,4 +1,4 @@
-"""Заявки на менторство. Участвуют только пользователи с почтой вуза (и админ).
+"""Заявки на менторство. Участвуют только пользователи с почтой вуза (и персонал сайта).
 
 Жизненный цикл: pending → (ментор откликнулся) accepted → (автор подтвердил) confirmed.
 Отказаться (→ rejected) может автор — пока заявка открыта, или ментор, который на неё откликнулся.
@@ -7,26 +7,18 @@ import uuid
 from collections.abc import Iterable
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
 from fastapi_trainer.db import SessionDep
-from fastapi_trainer.deps import CurrentUser
+from fastapi_trainer.deps import UniversityUser
 from fastapi_trainer.models.mentor_request import MentorRequest, MentorRequestStatus
 from fastapi_trainer.models.user import User, UserRole
 from fastapi_trainer.schemas.mentors import MentorRequestIn, MentorRequestOut, RejectIn
 
 Status = MentorRequestStatus
 
-
-def require_university(user: CurrentUser) -> User:
-    if not (user.is_university or user.role == UserRole.admin):
-        raise HTTPException(403, "Менторство доступно только пользователям с почтой вуза")
-    return user
-
-
-UniversityUser = Annotated[User, Depends(require_university)]
 
 router = APIRouter(prefix="/mentors", tags=["mentors"])
 

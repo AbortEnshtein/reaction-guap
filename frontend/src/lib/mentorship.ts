@@ -31,5 +31,5 @@ export function today(): Date {
   return new Date(t.getFullYear(), t.getMonth(), t.getDate());
 }
 
-/** Имя для показа: почта без домена («ivanov@guap.ru» → «ivanov») */
+/** Имя для показа: почта без домена («ivanov@st.guap.ru» → «ivanov») */
 export const shortName = (name: string) => name.split("@")[0];
