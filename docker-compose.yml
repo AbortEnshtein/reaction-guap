@@ -174,14 +174,8 @@ services:
       timeout: 5s
       retries: 10
 
-# Тома созданы, когда проект ещё назывался fastapi-trainer. Явные имена сохраняют
-# данные (база, видео, скачанные модели) после переименования проекта.
 volumes:
   pgdata:
-    name: fastapi-trainer_pgdata
   models:
-    name: fastapi-trainer_models
   media:
-    name: fastapi-trainer_media
   redisdata:
-    name: fastapi-trainer_redisdata
