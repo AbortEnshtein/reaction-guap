@@ -1,1 +1,11 @@
 Generic single-database configuration.
+
+Run Alembic inside the Compose app container so it receives `DATABASE_URL` and
+`REDIS_URL` from `docker-compose.yml`. Start the service first if needed, then
+from the repository root:
+
+    docker compose exec app alembic revision --autogenerate -m "message"
+
+Apply migrations the same way:
+
+    docker compose exec app alembic upgrade head
