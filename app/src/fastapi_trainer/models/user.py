@@ -30,13 +30,3 @@ class UserCoockie (Base):
     value: Mapped[str] = mapped_column(primary_key=True)
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"),index=True)
     expires: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-
-class UserRequest (Base):
-    __tablename__ = "requests"
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[uuid.UUID] = mapped_column()
-    date: Mapped[str]
-    subject: Mapped[str]
-    description: Mapped[str]
-    status: Mapped[str]
-    who_accepted: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"),index=True, nullable=True)

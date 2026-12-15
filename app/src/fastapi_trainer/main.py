@@ -9,7 +9,6 @@ from fastapi import Cookie, FastAPI, Form, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
-from fastapi_trainer.mentors import handlers
 from fastapi_trainer.celery_app import celery_app
 from fastapi_trainer.config import settings
 from fastapi_trainer.db import SessionDep, engine
@@ -18,7 +17,7 @@ from fastapi_trainer.media import ProbeError, probe
 from fastapi_trainer.models import Video
 from fastapi_trainer.models.upload import UploadChunk
 from fastapi_trainer.models.user import User, UserCoockie
-from fastapi_trainer.routers import admin, catalog, moderation, uploads, video, watch
+from fastapi_trainer.routers import admin, catalog, mentors, moderation, uploads, video, watch
 from fastapi_trainer.routers.uploads import discard_upload, get_own_upload
 from fastapi_trainer.schemas.progress import TaskProgress, TaskStatusOut
 from fastapi_trainer.schemas.upload import UploadComplete, UploadCompleted
@@ -46,7 +45,7 @@ app.include_router(admin.router)
 app.include_router(moderation.router)
 app.include_router(catalog.router)
 app.include_router(watch.router)
-app.include_router(handlers.router)
+app.include_router(mentors.router)
 
 app.add_middleware(
     CORSMiddleware,
